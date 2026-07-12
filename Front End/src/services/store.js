@@ -105,6 +105,8 @@ class TransitOpsDB {
       destination: t.destination,
       vehicleRegNo: veh ? veh.regNo : `ID-${t.vehicle_id}`,
       driverLicenseNo: drv ? drv.licenseNo : `ID-${t.driver_id}`,
+      driverName: drv ? drv.name : '—',
+      vehicleName: veh ? veh.name : '—',
       vehicle_id: t.vehicle_id,
       driver_id: t.driver_id,
       cargoWeight: parseFloat(t.cargo_weight),

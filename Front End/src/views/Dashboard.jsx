@@ -69,7 +69,32 @@ export const Dashboard = () => {
 
   // 2. Filter logic for recent trips table
   const filteredTrips = trips.filter(t => {
-    // Basic filter example
+    // Filter by vehicle type
+    if (filterType !== 'All') {
+      const veh = vehicles.find(v => v.regNo === t.vehicleRegNo);
+      if (!veh || !veh.type.toLowerCase().includes(filterType.toLowerCase())) {
+        return false;
+      }
+    }
+    // Filter by status
+    if (filterStatus !== 'All') {
+      if (filterStatus === 'Dispatched') {
+        if (t.status !== 'Dispatched' && t.status !== 'On Trip') {
+          return false;
+        }
+      } else if (t.status !== filterStatus) {
+        return false;
+      }
+    }
+    // Filter by region (matching source or destination depots)
+    if (filterRegion !== 'All') {
+      const regionLower = filterRegion.toLowerCase();
+      const inSource = t.source && t.source.toLowerCase().includes(regionLower);
+      const inDest = t.destination && t.destination.toLowerCase().includes(regionLower);
+      if (!inSource && !inDest) {
+        return false;
+      }
+    }
     return true;
   });
 
