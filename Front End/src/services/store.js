@@ -1,109 +1,56 @@
 /**
- * store.js - Database and Business Rules Engine for TransitOps (React Version)
- * Manages localStorage data persistence and handles all CRUD operations and validations.
+ * store.js - Database and Business Rules Engine for TransitOps (API Adapter Version)
+ * Maps frontend models to Node.js/MySQL API endpoints and handles field translation.
  */
 
-// Seed Data
-const DEFAULT_USERS = [
-  { email: 'manager@transitops.com', password: 'password123', role: 'Fleet Manager', name: 'Sarah Connor' },
-  { email: 'driver@transitops.com', password: 'password123', role: 'Driver', name: 'Alex Mercer', driverLicenseNo: 'DL-99881' },
-  { email: 'safety@transitops.com', password: 'password123', role: 'Safety Officer', name: 'John Doe' },
-  { email: 'finance@transitops.com', password: 'password123', role: 'Financial Analyst', name: 'Marcus Sterling' }
-];
+// Helper to check for active sessions
+function getToken() {
+  return localStorage.getItem('transitops_token') || sessionStorage.getItem('transitops_token') || '';
+}
 
-const DEFAULT_VEHICLES = [
-  { regNo: 'TRUCK-01', name: 'Freightliner Cascadia', type: 'Heavy Truck', maxLoad: 15000, odometer: 125400, acquisitionCost: 120000, status: 'Available', totalRevenue: 15400 },
-  { regNo: 'VAN-02', name: 'Ford Transit 350', type: 'Cargo Van', maxLoad: 1800, odometer: 45200, acquisitionCost: 45000, status: 'Available', totalRevenue: 6200 },
-  { regNo: 'VAN-05', name: 'Mercedes Sprinter', type: 'Cargo Van', maxLoad: 500, odometer: 12000, acquisitionCost: 52000, status: 'Available', totalRevenue: 2500 },
-  { regNo: 'SEDAN-03', name: 'Toyota Prius', type: 'Sedan', maxLoad: 400, odometer: 89000, acquisitionCost: 28000, status: 'Retired', totalRevenue: 1200 },
-  { regNo: 'TRUCK-04', name: 'Volvo FH16', type: 'Heavy Truck', maxLoad: 20000, odometer: 210000, acquisitionCost: 145000, status: 'In Shop', totalRevenue: 28400 }
-];
-
-const DEFAULT_DRIVERS = [
-  { name: 'Alex Mercer', licenseNo: 'DL-99881', category: 'Class A CDL', expiryDate: '2027-10-15', contact: '+1 (555) 123-4567', safetyScore: 92, status: 'Available' },
-  { name: 'Elena Rostova', licenseNo: 'DL-44332', category: 'Class B CDL', expiryDate: '2026-09-22', contact: '+1 (555) 987-6543', safetyScore: 95, status: 'Available' },
-  { name: 'James Vance', licenseNo: 'DL-11223', category: 'Standard', expiryDate: '2026-08-01', contact: '+1 (555) 345-6789', safetyScore: 78, status: 'Available' },
-  { name: 'Ryan Gosling', licenseNo: 'DL-88776', category: 'Class A CDL', expiryDate: '2026-05-10', contact: '+1 (555) 234-5678', safetyScore: 88, status: 'Suspended' },
-  { name: 'Old Driver', licenseNo: 'DL-00001', category: 'Standard', expiryDate: '2025-01-01', contact: '+1 (555) 000-0000', safetyScore: 80, status: 'Available' } // Expired License
-];
-
-const DEFAULT_TRIPS = [
-  {
-    id: 'TRIP-101',
-    source: 'Warehouse A (Chicago)',
-    destination: 'Distribution Center (Denver)',
-    vehicleRegNo: 'TRUCK-01',
-    driverLicenseNo: 'DL-99881',
-    cargoWeight: 12000,
-    distance: 1600,
-    revenue: 8500,
-    status: 'Completed',
-    finalOdometer: 127000,
-    fuelConsumed: 480
-  },
-  {
-    id: 'TRIP-102',
-    source: 'Main Depot (Dallas)',
-    destination: 'Retail Center (Houston)',
-    vehicleRegNo: 'VAN-02',
-    driverLicenseNo: 'DL-44332',
-    cargoWeight: 1500,
-    distance: 380,
-    revenue: 1200,
-    status: 'Dispatched',
-    finalOdometer: null,
-    fuelConsumed: null
+// Unified API Caller
+async function apiCall(endpoint, method = 'GET', body = null) {
+  const token = getToken();
+  const headers = {
+    'Content-Type': 'application/json'
+  };
+  
+  if (token) {
+    headers['Authorization'] = `Bearer ${token}`;
   }
-];
 
-const DEFAULT_MAINTENANCE = [
-  { id: 'MNT-201', vehicleRegNo: 'TRUCK-04', type: 'Engine Overhaul', description: 'Rebuilding cylinder head and replacing gaskets.', date: '2026-07-01', cost: 4200, status: 'Open' },
-  { id: 'MNT-202', vehicleRegNo: 'TRUCK-01', type: 'Tire Replacement', description: 'Replaced 4 rear tires.', date: '2026-05-12', cost: 1200, status: 'Closed' }
-];
+  const config = {
+    method,
+    headers
+  };
 
-const DEFAULT_FUEL_LOGS = [
-  { id: 'FUEL-301', vehicleRegNo: 'TRUCK-01', liters: 480, cost: 840, date: '2026-07-05', tripId: 'TRIP-101' },
-  { id: 'FUEL-302', vehicleRegNo: 'VAN-02', liters: 45, cost: 78, date: '2026-07-10', tripId: 'TRIP-102' }
-];
+  if (body) {
+    config.body = JSON.stringify(body);
+  }
 
-const DEFAULT_EXPENSES = [
-  { id: 'EXP-401', vehicleRegNo: 'TRUCK-01', type: 'Tolls', cost: 150, date: '2026-07-06', description: 'I-80 Highway tolls' },
-  { id: 'EXP-402', vehicleRegNo: 'TRUCK-01', type: 'Maintenance', cost: 1200, date: '2026-05-12', description: 'Tire replacement (linked to MNT-202)' },
-  { id: 'EXP-403', vehicleRegNo: 'TRUCK-01', type: 'Fuel', cost: 840, date: '2026-07-05', description: 'Fuel log FUEL-301' },
-  { id: 'EXP-404', vehicleRegNo: 'VAN-02', type: 'Fuel', cost: 78, date: '2026-07-10', description: 'Fuel log FUEL-302' }
-];
+  const response = await fetch(endpoint, config);
+  const data = await response.json();
 
-// Document Management Initial Seeds
-const DEFAULT_DOCUMENTS = [
-  { id: 'DOC-501', vehicleRegNo: 'TRUCK-01', type: 'Registration', name: 'State Cab Card Registration', expiryDate: '2027-06-30', uploadDate: '2026-01-10' },
-  { id: 'DOC-502', vehicleRegNo: 'TRUCK-01', type: 'Insurance', name: 'Liability Fleet Insurance Policy', expiryDate: '2026-12-31', uploadDate: '2026-01-15' },
-  { id: 'DOC-503', vehicleRegNo: 'VAN-02', type: 'Permit', name: 'DOT Safety Carrier Permit', expiryDate: '2026-08-15', uploadDate: '2026-02-05' }
-];
+  if (!response.ok) {
+    throw new Error(data.error || 'API Request failed');
+  }
 
-const DEFAULT_EMAIL_LOGS = [
-  { id: 'EMAIL-601', driverName: 'Old Driver', driverEmail: 'old.driver@transitops.com', licenseNo: 'DL-00001', dateSent: '2026-07-10', subject: 'Urgent: Your Driving License is EXPIRED' }
-];
+  return data;
+}
 
 class TransitOpsDB {
   constructor() {
-    this.init();
+    this.cachedVehicles = [];
+    this.cachedDrivers = [];
+    
+    // Maintain mock storage for documents and email logs (simulated local bonus features)
+    this.loadMockTable('documents', []);
+    this.loadMockTable('emailLogs', [
+      { id: 'EMAIL-601', driverName: 'Old Driver', driverEmail: 'old.driver@transitops.com', licenseNo: 'DL-00001', dateSent: '2026-07-10', subject: 'Urgent: Your Driving License is EXPIRED' }
+    ]);
   }
 
-  init() {
-    this.loadTable('users', DEFAULT_USERS);
-    this.loadTable('vehicles', DEFAULT_VEHICLES);
-    this.loadTable('drivers', DEFAULT_DRIVERS);
-    this.loadTable('trips', DEFAULT_TRIPS);
-    this.loadTable('maintenance', DEFAULT_MAINTENANCE);
-    this.loadTable('fuelLogs', DEFAULT_FUEL_LOGS);
-    this.loadTable('expenses', DEFAULT_EXPENSES);
-    this.loadTable('documents', DEFAULT_DOCUMENTS);
-    this.loadTable('emailLogs', DEFAULT_EMAIL_LOGS);
-
-    this.reconcileStatuses();
-  }
-
-  loadTable(key, defaultData) {
+  loadMockTable(key, defaultData) {
     const data = localStorage.getItem(`transitops_${key}`);
     if (!data) {
       localStorage.setItem(`transitops_${key}`, JSON.stringify(defaultData));
@@ -112,66 +59,144 @@ class TransitOpsDB {
       try {
         this[key] = JSON.parse(data);
       } catch (e) {
-        console.error(`Failed to parse transitops_${key}, resetting to defaults.`, e);
-        localStorage.setItem(`transitops_${key}`, JSON.stringify(defaultData));
         this[key] = defaultData;
       }
     }
   }
 
-  saveTable(key) {
+  saveMockTable(key) {
     localStorage.setItem(`transitops_${key}`, JSON.stringify(this[key]));
   }
 
-  reconcileStatuses() {
-    const activeTrips = this.trips.filter(t => t.status === 'Dispatched');
-    const activeMaint = this.maintenance.filter(m => m.status === 'Open');
+  // FIELD MAPPER HELPERS
+  mapVehicleFromDb(v) {
+    return {
+      id: v.id,
+      regNo: v.registration_number,
+      name: v.name,
+      type: v.type,
+      maxLoad: parseFloat(v.max_load_capacity),
+      odometer: parseFloat(v.odometer),
+      acquisitionCost: parseFloat(v.acquisition_cost),
+      status: v.status,
+      region: v.region
+    };
+  }
 
-    this.vehicles.forEach(v => {
-      if (v.status === 'Retired') return;
+  mapDriverFromDb(d) {
+    return {
+      id: d.id,
+      name: d.name,
+      licenseNo: d.license_number,
+      category: d.license_category,
+      expiryDate: d.license_expiry_date.split('T')[0],
+      contact: d.contact_number,
+      safetyScore: parseFloat(d.safety_score),
+      status: d.status
+    };
+  }
 
-      const inShop = activeMaint.some(m => m.vehicleRegNo.toUpperCase() === v.regNo.toUpperCase());
-      const onTrip = activeTrips.some(t => t.vehicleRegNo.toUpperCase() === v.regNo.toUpperCase());
+  mapTripFromDb(t, vehicles, drivers) {
+    const veh = vehicles.find(v => v.id === t.vehicle_id);
+    const drv = drivers.find(d => d.id === t.driver_id);
+    return {
+      id: t.id,
+      source: t.source,
+      destination: t.destination,
+      vehicleRegNo: veh ? veh.regNo : `ID-${t.vehicle_id}`,
+      driverLicenseNo: drv ? drv.licenseNo : `ID-${t.driver_id}`,
+      vehicle_id: t.vehicle_id,
+      driver_id: t.driver_id,
+      cargoWeight: parseFloat(t.cargo_weight),
+      distance: parseFloat(t.planned_distance),
+      revenue: parseFloat(t.revenue),
+      status: t.status,
+      finalOdometer: t.final_odometer ? parseFloat(t.final_odometer) : null,
+      fuelConsumed: t.fuel_consumed ? parseFloat(t.fuel_consumed) : null
+    };
+  }
 
-      if (inShop) {
-        v.status = 'In Shop';
-      } else if (onTrip) {
-        v.status = 'On Trip';
-      } else {
-        if (v.status === 'In Shop' || v.status === 'On Trip') {
-          v.status = 'Available';
-        }
-      }
-    });
-    this.saveTable('vehicles');
+  mapMaintenanceFromDb(m, vehicles) {
+    const veh = vehicles.find(v => v.id === m.vehicle_id);
+    return {
+      id: m.id,
+      vehicleRegNo: veh ? veh.regNo : `ID-${m.vehicle_id}`,
+      vehicle_id: m.vehicle_id,
+      description: m.description,
+      cost: parseFloat(m.cost),
+      date: m.start_date.split('T')[0],
+      endDate: m.end_date ? m.end_date.split('T')[0] : null,
+      status: m.status === 'Active' ? 'Open' : 'Closed'
+    };
+  }
 
-    this.drivers.forEach(d => {
-      if (d.status === 'Suspended' || d.status === 'Off Duty') return;
+  mapFuelLogFromDb(f, vehicles) {
+    const veh = vehicles.find(v => v.id === f.vehicle_id);
+    return {
+      id: f.id,
+      vehicleRegNo: veh ? veh.regNo : `ID-${f.vehicle_id}`,
+      liters: parseFloat(f.liters),
+      cost: parseFloat(f.cost),
+      date: f.date.split('T')[0]
+    };
+  }
 
-      const onTrip = activeTrips.some(t => t.driverLicenseNo.toUpperCase() === d.licenseNo.toUpperCase());
-      if (onTrip) {
-        d.status = 'On Trip';
-      } else {
-        if (d.status === 'On Trip') {
-          d.status = 'Available';
-        }
-      }
-    });
-    this.saveTable('drivers');
+  mapExpenseFromDb(e, vehicles) {
+    const veh = vehicles.find(v => v.id === e.vehicle_id);
+    return {
+      id: e.id,
+      vehicleRegNo: veh ? veh.regNo : `ID-${e.vehicle_id}`,
+      type: e.type,
+      cost: parseFloat(e.amount),
+      date: e.date.split('T')[0],
+      description: e.description
+    };
+  }
+
+  // UTILITY LOOKUPS
+  async getDbVehicleId(regNo) {
+    if (!this.cachedVehicles.length) {
+      await this.getVehicles();
+    }
+    const veh = this.cachedVehicles.find(v => v.regNo.toUpperCase() === regNo.toUpperCase());
+    if (!veh) throw new Error(`Vehicle ${regNo} not found in database.`);
+    return veh.id;
+  }
+
+  async getDbDriverId(licenseNo) {
+    if (!this.cachedDrivers.length) {
+      await this.getDrivers();
+    }
+    const drv = this.cachedDrivers.find(d => d.licenseNo.toUpperCase() === licenseNo.toUpperCase());
+    if (!drv) throw new Error(`Driver ${licenseNo} not found in database.`);
+    return drv.id;
   }
 
   // AUTHENTICATION
-  login(email, password) {
-    const user = this.users.find(u => u.email.toLowerCase() === email.toLowerCase() && u.password === password);
-    if (user) {
-      const sessionUser = { email: user.email, name: user.name, role: user.role };
+  async login(email, password) {
+    try {
+      const data = await apiCall('/api/auth/login', 'POST', { email, password });
+      
+      // Save Token and Session info
+      localStorage.setItem('transitops_token', data.token);
+      sessionStorage.setItem('transitops_token', data.token);
+      
+      const sessionUser = {
+        email: data.user.email,
+        name: data.user.name,
+        role: data.user.role
+      };
       sessionStorage.setItem('transitops_session', JSON.stringify(sessionUser));
+      
       return { success: true, user: sessionUser };
+    } catch (error) {
+      return { success: false, message: error.message };
     }
-    return { success: false, message: 'Invalid email or password.' };
   }
 
   logout() {
+    localStorage.removeItem('transitops_token');
+    sessionStorage.removeItem('transitops_token');
     sessionStorage.removeItem('transitops_session');
   }
 
@@ -181,404 +206,243 @@ class TransitOpsDB {
   }
 
   // VEHICLE CRUD
-  getVehicles() {
-    return this.vehicles;
+  async getVehicles() {
+    const list = await apiCall('/api/vehicles');
+    this.cachedVehicles = list.map(this.mapVehicleFromDb);
+    return this.cachedVehicles;
   }
 
-  addVehicle(vehicle) {
-    const reg = vehicle.regNo.trim().toUpperCase();
-    if (!reg) throw new Error('Registration number is required.');
-
-    const exists = this.vehicles.some(v => v.regNo.toUpperCase() === reg);
-    if (exists) {
-      throw new Error(`Vehicle with registration number ${reg} already exists.`);
-    }
-
-    const newVehicle = {
-      regNo: reg,
+  async addVehicle(vehicle) {
+    const body = {
+      registration_number: vehicle.regNo.trim().toUpperCase(),
       name: vehicle.name.trim(),
       type: vehicle.type,
-      maxLoad: parseFloat(vehicle.maxLoad),
+      max_load_capacity: parseFloat(vehicle.maxLoad),
       odometer: parseFloat(vehicle.odometer) || 0,
-      acquisitionCost: parseFloat(vehicle.acquisitionCost) || 0,
+      acquisition_cost: parseFloat(vehicle.acquisitionCost) || 0,
       status: vehicle.status || 'Available',
-      totalRevenue: 0
+      region: vehicle.region || 'Midwest'
     };
-
-    this.vehicles.push(newVehicle);
-    this.saveTable('vehicles');
-    this.reconcileStatuses();
-    return newVehicle;
+    const created = await apiCall('/api/vehicles', 'POST', body);
+    return this.mapVehicleFromDb(created);
   }
 
-  updateVehicle(regNo, updatedData) {
-    const index = this.vehicles.findIndex(v => v.regNo.toUpperCase() === regNo.toUpperCase());
-    if (index === -1) throw new Error('Vehicle not found.');
-
-    const current = this.vehicles[index];
-    this.vehicles[index] = {
-      ...current,
+  async updateVehicle(regNo, updatedData) {
+    const id = await this.getDbVehicleId(regNo);
+    const body = {
+      registration_number: updatedData.regNo.trim().toUpperCase(),
       name: updatedData.name.trim(),
       type: updatedData.type,
-      maxLoad: parseFloat(updatedData.maxLoad),
+      max_load_capacity: parseFloat(updatedData.maxLoad),
       odometer: parseFloat(updatedData.odometer),
-      acquisitionCost: parseFloat(updatedData.acquisitionCost),
-      status: updatedData.status
+      acquisition_cost: parseFloat(updatedData.acquisitionCost),
+      status: updatedData.status,
+      region: updatedData.region
     };
-
-    this.saveTable('vehicles');
-    this.reconcileStatuses();
-    return this.vehicles[index];
+    const updated = await apiCall(`/api/vehicles/${id}`, 'PUT', body);
+    return this.mapVehicleFromDb(updated);
   }
 
-  deleteVehicle(regNo) {
-    const reg = regNo.toUpperCase();
-    const vehicle = this.vehicles.find(v => v.regNo.toUpperCase() === reg);
-    if (vehicle && (vehicle.status === 'On Trip' || vehicle.status === 'In Shop')) {
-      throw new Error(`Cannot delete vehicle ${regNo} because its status is ${vehicle.status}.`);
-    }
-
-    this.vehicles = this.vehicles.filter(v => v.regNo.toUpperCase() !== reg);
-    this.saveTable('vehicles');
+  async deleteVehicle(regNo) {
+    const id = await this.getDbVehicleId(regNo);
+    await apiCall(`/api/vehicles/${id}`, 'DELETE');
     
-    // Also remove documents linked to this vehicle
-    this.documents = this.documents.filter(d => d.vehicleRegNo.toUpperCase() !== reg);
-    this.saveTable('documents');
+    // Remove local mock documents linked to it
+    this.documents = this.documents.filter(d => d.vehicleRegNo.toUpperCase() !== regNo.toUpperCase());
+    this.saveMockTable('documents');
     return true;
   }
 
   // DRIVER CRUD
-  getDrivers() {
-    return this.drivers;
+  async getDrivers() {
+    const list = await apiCall('/api/drivers');
+    this.cachedDrivers = list.map(this.mapDriverFromDb);
+    return this.cachedDrivers;
   }
 
-  addDriver(driver) {
-    const license = driver.licenseNo.trim().toUpperCase();
-    if (!license) throw new Error('License number is required.');
-
-    const exists = this.drivers.some(d => d.licenseNo.toUpperCase() === license);
-    if (exists) {
-      throw new Error(`Driver with license number ${license} already exists.`);
-    }
-
-    const newDriver = {
+  async addDriver(driver) {
+    const body = {
       name: driver.name.trim(),
-      licenseNo: license,
-      category: driver.category,
-      expiryDate: driver.expiryDate,
-      contact: driver.contact.trim(),
-      safetyScore: parseInt(driver.safetyScore) || 100,
+      license_number: driver.licenseNo.trim().toUpperCase(),
+      license_category: driver.category,
+      license_expiry_date: driver.expiryDate,
+      contact_number: driver.contact.trim(),
+      safety_score: parseFloat(driver.safetyScore) || 100,
       status: driver.status || 'Available'
     };
-
-    this.drivers.push(newDriver);
-    this.saveTable('drivers');
-    this.reconcileStatuses();
-    return newDriver;
+    const created = await apiCall('/api/drivers', 'POST', body);
+    return this.mapDriverFromDb(created);
   }
 
-  updateDriver(licenseNo, updatedData) {
-    const index = this.drivers.findIndex(d => d.licenseNo.toUpperCase() === licenseNo.toUpperCase());
-    if (index === -1) throw new Error('Driver not found.');
-
-    const current = this.drivers[index];
-    this.drivers[index] = {
-      ...current,
+  async updateDriver(licenseNo, updatedData) {
+    const id = await this.getDbDriverId(licenseNo);
+    const body = {
       name: updatedData.name.trim(),
-      category: updatedData.category,
-      expiryDate: updatedData.expiryDate,
-      contact: updatedData.contact.trim(),
-      safetyScore: parseInt(updatedData.safetyScore),
+      license_number: updatedData.licenseNo.trim().toUpperCase(),
+      license_category: updatedData.category,
+      license_expiry_date: updatedData.expiryDate,
+      contact_number: updatedData.contact.trim(),
+      safety_score: parseFloat(updatedData.safetyScore),
       status: updatedData.status
     };
-
-    this.saveTable('drivers');
-    this.reconcileStatuses();
-    return this.drivers[index];
+    const updated = await apiCall(`/api/drivers/${id}`, 'PUT', body);
+    return this.mapDriverFromDb(updated);
   }
 
-  deleteDriver(licenseNo) {
-    const license = licenseNo.toUpperCase();
-    const driver = this.drivers.find(d => d.licenseNo.toUpperCase() === license);
-    if (driver && driver.status === 'On Trip') {
-      throw new Error(`Cannot delete driver ${driver.name} while they are On Trip.`);
-    }
-
-    this.drivers = this.drivers.filter(d => d.licenseNo.toUpperCase() !== license);
-    this.saveTable('drivers');
+  async deleteDriver(licenseNo) {
+    const id = await this.getDbDriverId(licenseNo);
+    await apiCall(`/api/drivers/${id}`, 'DELETE');
     return true;
   }
 
   // TRIP MANAGEMENT
-  getTrips() {
-    return this.trips;
+  async getTrips() {
+    const list = await apiCall('/api/trips');
+    
+    // Ensure we have resolved caches for names mapping
+    if (!this.cachedVehicles.length) await this.getVehicles();
+    if (!this.cachedDrivers.length) await this.getDrivers();
+
+    return list.map(t => this.mapTripFromDb(t, this.cachedVehicles, this.cachedDrivers));
   }
 
-  createTrip(tripData) {
-    const vehicle = this.vehicles.find(v => v.regNo.toUpperCase() === tripData.vehicleRegNo.toUpperCase());
-    const driver = this.drivers.find(d => d.licenseNo.toUpperCase() === tripData.driverLicenseNo.toUpperCase());
+  async createTrip(tripData) {
+    const vehicleId = await this.getDbVehicleId(tripData.vehicleRegNo);
+    const driverId = await this.getDbDriverId(tripData.driverLicenseNo);
 
-    if (!vehicle) throw new Error('Selected vehicle does not exist.');
-    if (!driver) throw new Error('Selected driver does not exist.');
-
-    if (vehicle.status === 'Retired' || vehicle.status === 'In Shop') {
-      throw new Error(`Vehicle ${vehicle.regNo} is ${vehicle.status} and cannot be dispatched.`);
-    }
-
-    if (driver.status === 'Suspended') {
-      throw new Error(`Driver ${driver.name} is Suspended and cannot be assigned to trips.`);
-    }
-    const today = new Date();
-    const expiry = new Date(driver.expiryDate);
-    if (expiry < today) {
-      throw new Error(`Driver ${driver.name} has an expired license (Expired: ${driver.expiryDate}) and cannot be assigned to trips.`);
-    }
-
-    if (vehicle.status === 'On Trip') {
-      throw new Error(`Vehicle ${vehicle.regNo} is already assigned to an active trip.`);
-    }
-    if (driver.status === 'On Trip') {
-      throw new Error(`Driver ${driver.name} is already assigned to an active trip.`);
-    }
-
-    const cargo = parseFloat(tripData.cargoWeight);
-    if (cargo > vehicle.maxLoad) {
-      throw new Error(`Cargo weight (${cargo} kg) exceeds vehicle maximum capacity (${vehicle.maxLoad} kg).`);
-    }
-
-    const tripId = 'TRIP-' + Math.floor(100 + Math.random() * 900);
-    const newTrip = {
-      id: tripId,
+    const body = {
       source: tripData.source.trim(),
       destination: tripData.destination.trim(),
-      vehicleRegNo: vehicle.regNo,
-      driverLicenseNo: driver.licenseNo,
-      cargoWeight: cargo,
-      distance: parseFloat(tripData.distance),
-      revenue: parseFloat(tripData.revenue) || (cargo * 0.5 + parseFloat(tripData.distance) * 2),
-      status: 'Draft',
-      finalOdometer: null,
-      fuelConsumed: null
+      vehicle_id: vehicleId,
+      driver_id: driverId,
+      cargo_weight: parseFloat(tripData.cargoWeight),
+      planned_distance: parseFloat(tripData.distance),
+      revenue: parseFloat(tripData.revenue) || 0
     };
 
-    this.trips.push(newTrip);
-    this.saveTable('trips');
-    return newTrip;
+    const created = await apiCall('/api/trips', 'POST', body);
+    return this.mapTripFromDb(created, this.cachedVehicles, this.cachedDrivers);
   }
 
-  dispatchTrip(tripId) {
-    const trip = this.trips.find(t => t.id === tripId);
-    if (!trip) throw new Error('Trip not found.');
-    if (trip.status !== 'Draft') throw new Error('Only draft trips can be dispatched.');
-
-    const vehicle = this.vehicles.find(v => v.regNo.toUpperCase() === trip.vehicleRegNo.toUpperCase());
-    const driver = this.drivers.find(d => d.licenseNo.toUpperCase() === trip.driverLicenseNo.toUpperCase());
-
-    if (!vehicle || vehicle.status === 'On Trip' || vehicle.status === 'In Shop' || vehicle.status === 'Retired') {
-      throw new Error(`Vehicle ${trip.vehicleRegNo} is not available for dispatch.`);
-    }
-    if (!driver || driver.status === 'On Trip' || driver.status === 'Suspended') {
-      throw new Error(`Driver ${trip.driverLicenseNo} is not available for dispatch.`);
-    }
-    const today = new Date();
-    if (new Date(driver.expiryDate) < today) {
-      throw new Error(`Driver ${driver.name} has an expired license.`);
-    }
-
-    trip.status = 'Dispatched';
-    this.saveTable('trips');
-    this.reconcileStatuses();
-    return trip;
+  async dispatchTrip(tripId) {
+    await apiCall(`/api/trips/${tripId}/dispatch`, 'POST');
+    return true;
   }
 
-  completeTrip(tripId, data) {
-    const trip = this.trips.find(t => t.id === tripId);
-    if (!trip) throw new Error('Trip not found.');
-    if (trip.status !== 'Dispatched') throw new Error('Only dispatched trips can be completed.');
-
-    const finalOdo = parseFloat(data.finalOdometer);
-    const fuel = parseFloat(data.fuelConsumed);
-    const fuelCost = parseFloat(data.fuelCost) || 0;
-
-    const vehicle = this.vehicles.find(v => v.regNo.toUpperCase() === trip.vehicleRegNo.toUpperCase());
-    if (!vehicle) throw new Error('Trip vehicle not found.');
-
-    if (finalOdo <= vehicle.odometer) {
-      throw new Error(`Final odometer (${finalOdo} km) must be greater than vehicle's current odometer (${vehicle.odometer} km).`);
-    }
-
-    trip.status = 'Completed';
-    trip.finalOdometer = finalOdo;
-    trip.fuelConsumed = fuel;
-
-    vehicle.odometer = finalOdo;
-    vehicle.totalRevenue = (vehicle.totalRevenue || 0) + (trip.revenue || 0);
-
-    this.saveTable('trips');
-    this.saveTable('vehicles');
-
-    if (fuel > 0) {
-      this.addFuelLog({
-        vehicleRegNo: trip.vehicleRegNo,
-        liters: fuel,
-        cost: fuelCost,
-        date: new Date().toISOString().split('T')[0],
-        tripId: trip.id
-      });
-    }
-
-    this.reconcileStatuses();
-    return trip;
+  async completeTrip(tripId, data) {
+    const body = {
+      final_odometer: parseFloat(data.finalOdometer),
+      fuel_consumed: parseFloat(data.fuelConsumed)
+    };
+    await apiCall(`/api/trips/${tripId}/complete`, 'POST', body);
+    return true;
   }
 
-  cancelTrip(tripId) {
-    const trip = this.trips.find(t => t.id === tripId);
-    if (!trip) throw new Error('Trip not found.');
-    if (trip.status !== 'Draft' && trip.status !== 'Dispatched') {
-      throw new Error('Completed or already cancelled trips cannot be cancelled.');
-    }
-
-    trip.status = 'Cancelled';
-    this.saveTable('trips');
-    this.reconcileStatuses();
-    return trip;
+  async cancelTrip(tripId) {
+    await apiCall(`/api/trips/${tripId}/cancel`, 'POST');
+    return true;
   }
 
   // MAINTENANCE
-  getMaintenanceLogs() {
-    return this.maintenance;
+  async getMaintenanceLogs() {
+    const list = await apiCall('/api/maintenance');
+    if (!this.cachedVehicles.length) await this.getVehicles();
+    return list.map(m => this.mapMaintenanceFromDb(m, this.cachedVehicles));
   }
 
-  addMaintenanceLog(log) {
-    const vehicle = this.vehicles.find(v => v.regNo.toUpperCase() === log.vehicleRegNo.toUpperCase());
-    if (!vehicle) throw new Error('Vehicle not found.');
-    if (vehicle.status === 'Retired') throw new Error('Cannot log maintenance on a retired vehicle.');
-    if (vehicle.status === 'On Trip') throw new Error('Vehicle is currently on a trip. Complete or cancel the trip first.');
-
-    const mntId = 'MNT-' + Math.floor(200 + Math.random() * 900);
-    const newLog = {
-      id: mntId,
-      vehicleRegNo: vehicle.regNo,
-      type: log.type,
+  async addMaintenanceLog(log) {
+    const vehicleId = await this.getDbVehicleId(log.vehicleRegNo);
+    const body = {
+      vehicle_id: vehicleId,
       description: log.description,
-      date: log.date || new Date().toISOString().split('T')[0],
       cost: parseFloat(log.cost) || 0,
-      status: 'Open'
+      start_date: log.date
     };
-
-    this.maintenance.push(newLog);
-    this.saveTable('maintenance');
-    this.reconcileStatuses();
-    return newLog;
+    const created = await apiCall('/api/maintenance', 'POST', body);
+    return this.mapMaintenanceFromDb(created, this.cachedVehicles);
   }
 
-  closeMaintenanceLog(id) {
-    const log = this.maintenance.find(m => m.id === id);
-    if (!log) throw new Error('Maintenance log not found.');
-    if (log.status === 'Closed') throw new Error('Maintenance log is already closed.');
-
-    log.status = 'Closed';
-    this.saveTable('maintenance');
-
-    this.addExpense({
-      vehicleRegNo: log.vehicleRegNo,
-      type: 'Maintenance',
-      cost: log.cost,
-      date: log.date,
-      description: `Closed maintenance log ${log.id}: ${log.type}`
-    });
-
-    this.reconcileStatuses();
-    return log;
+  async closeMaintenanceLog(id) {
+    // Fetch maintenance log cost to close it with backend cost parameter
+    const list = await apiCall('/api/maintenance');
+    const item = list.find(m => m.id === id);
+    const cost = item ? parseFloat(item.cost) : 0;
+    
+    await apiCall(`/api/maintenance/${id}/close`, 'POST', { cost });
+    return true;
   }
 
   // FUEL & EXPENSES
-  getFuelLogs() {
-    return this.fuelLogs;
+  async getFuelLogs() {
+    const list = await apiCall('/api/expenses/fuel');
+    if (!this.cachedVehicles.length) await this.getVehicles();
+    return list.map(f => this.mapFuelLogFromDb(f, this.cachedVehicles));
   }
 
-  addFuelLog(log) {
-    const fuelId = 'FUEL-' + Math.floor(300 + Math.random() * 900);
-    const newLog = {
-      id: fuelId,
-      vehicleRegNo: log.vehicleRegNo.toUpperCase(),
+  async addFuelLog(log) {
+    const vehicleId = await this.getDbVehicleId(log.vehicleRegNo);
+    const body = {
+      vehicle_id: vehicleId,
       liters: parseFloat(log.liters),
       cost: parseFloat(log.cost),
-      date: log.date || new Date().toISOString().split('T')[0],
-      tripId: log.tripId || null
+      date: log.date
     };
-
-    this.fuelLogs.push(newLog);
-    this.saveTable('fuelLogs');
-
-    this.addExpense({
-      vehicleRegNo: newLog.vehicleRegNo,
-      type: 'Fuel',
-      cost: newLog.cost,
-      date: newLog.date,
-      description: `Fuel Purchase: ${newLog.liters} Liters (Log: ${newLog.id})`
-    });
-
-    return newLog;
+    await apiCall('/api/expenses/fuel', 'POST', body);
+    return true;
   }
 
-  getExpenses() {
-    return this.expenses;
+  async getExpenses() {
+    const list = await apiCall('/api/expenses/other');
+    if (!this.cachedVehicles.length) await this.getVehicles();
+    return list.map(e => this.mapExpenseFromDb(e, this.cachedVehicles));
   }
 
-  addExpense(expense) {
-    const expId = 'EXP-' + Math.floor(400 + Math.random() * 900);
-    const newExpense = {
-      id: expId,
-      vehicleRegNo: expense.vehicleRegNo.toUpperCase(),
+  async addExpense(expense) {
+    const vehicleId = await this.getDbVehicleId(expense.vehicleRegNo);
+    const body = {
+      vehicle_id: vehicleId,
       type: expense.type,
-      cost: parseFloat(expense.cost),
-      date: expense.date || new Date().toISOString().split('T')[0],
-      description: expense.description || ''
+      amount: parseFloat(expense.cost),
+      date: expense.date,
+      description: expense.description
     };
-
-    this.expenses.push(newExpense);
-    this.saveTable('expenses');
-    return newExpense;
+    await apiCall('/api/expenses/other', 'POST', body);
+    return true;
   }
 
-  // VEHICLE DOCUMENT MANAGEMENT
+  // VEHICLE DOCUMENT MANAGEMENT (Mock localStorage)
   getVehicleDocuments(regNo) {
     return this.documents.filter(d => d.vehicleRegNo.toUpperCase() === regNo.toUpperCase());
   }
 
   addVehicleDocument(regNo, doc) {
-    const vehicle = this.vehicles.find(v => v.regNo.toUpperCase() === regNo.toUpperCase());
-    if (!vehicle) throw new Error('Vehicle not found.');
-
     const docId = 'DOC-' + Math.floor(500 + Math.random() * 500);
     const newDoc = {
       id: docId,
-      vehicleRegNo: vehicle.regNo,
+      vehicleRegNo: regNo.toUpperCase(),
       type: doc.type,
       name: doc.name.trim(),
       expiryDate: doc.expiryDate,
       uploadDate: new Date().toISOString().split('T')[0]
     };
-
     this.documents.push(newDoc);
-    this.saveTable('documents');
+    this.saveMockTable('documents');
     return newDoc;
   }
 
   deleteVehicleDocument(docId) {
     this.documents = this.documents.filter(d => d.id !== docId);
-    this.saveTable('documents');
+    this.saveMockTable('documents');
     return true;
   }
 
-  // SIMULATED EMAIL REMINDERS
+  // SIMULATED EMAIL REMINDERS (Mock localStorage)
   getEmailLogs() {
     return this.emailLogs;
   }
 
   sendEmailReminder(licenseNo) {
-    const driver = this.drivers.find(d => d.licenseNo.toUpperCase() === licenseNo.toUpperCase());
+    const driver = this.cachedDrivers.find(d => d.licenseNo.toUpperCase() === licenseNo.toUpperCase());
     if (!driver) throw new Error('Driver not found.');
 
     const driverEmail = `${driver.name.toLowerCase().replace(' ', '.')}@transitops.com`;
@@ -598,8 +462,8 @@ class TransitOpsDB {
         : `Reminder: Driving License Renewal Required for ${driver.licenseNo}`
     };
 
-    this.emailLogs.unshift(newEmail); // Add to top of list
-    this.saveTable('emailLogs');
+    this.emailLogs.unshift(newEmail);
+    this.saveMockTable('emailLogs');
     return { 
       success: true, 
       email: newEmail, 
@@ -608,81 +472,60 @@ class TransitOpsDB {
   }
 
   // FINANCIALS
-  getVehicleFinancials() {
-    return this.vehicles.map(v => {
-      const closedMaint = this.maintenance.filter(m => m.vehicleRegNo.toUpperCase() === v.regNo.toUpperCase() && m.status === 'Closed');
-      const maintenanceCost = closedMaint.reduce((sum, m) => sum + m.cost, 0);
-
-      const vehicleFuelLogs = this.fuelLogs.filter(f => f.vehicleRegNo.toUpperCase() === v.regNo.toUpperCase());
-      const fuelCost = vehicleFuelLogs.reduce((sum, f) => sum + f.cost, 0);
-      const fuelLiters = vehicleFuelLogs.reduce((sum, f) => sum + f.liters, 0);
-
-      const totalCost = fuelCost + maintenanceCost;
-      
-      const completedTrips = this.trips.filter(t => t.vehicleRegNo.toUpperCase() === v.regNo.toUpperCase() && t.status === 'Completed');
-      const revenue = completedTrips.reduce((sum, t) => sum + (t.revenue || 0), 0);
-
-      const acquisition = v.acquisitionCost || 1;
-      const roiVal = (revenue - totalCost) / acquisition;
-      const roi = (roiVal * 100).toFixed(1);
-
-      const totalDistance = completedTrips.reduce((sum, t) => sum + t.distance, 0);
-      const efficiency = fuelLiters > 0 ? (totalDistance / fuelLiters).toFixed(2) : '0.00';
-
+  async getVehicleFinancials() {
+    const list = await apiCall('/api/reports/analytics');
+    return list.map(v => {
+      const roiPercent = (v.roi * 100).toFixed(1);
       return {
-        ...v,
-        revenue,
-        maintenanceCost,
-        fuelCost,
-        totalCost,
-        roi,
-        efficiency,
-        totalDistance
+        regNo: v.registration_number,
+        name: v.name,
+        type: v.type,
+        odometer: parseFloat(v.odometer),
+        acquisitionCost: parseFloat(v.acquisition_cost),
+        status: v.status,
+        revenue: parseFloat(v.total_revenue),
+        maintenanceCost: parseFloat(v.total_maintenance_cost),
+        fuelCost: parseFloat(v.total_fuel_cost),
+        totalCost: parseFloat(v.total_operational_cost),
+        roi: roiPercent,
+        efficiency: parseFloat(v.fuel_efficiency).toFixed(2),
+        totalDistance: parseFloat(v.total_distance_completed)
       };
     });
   }
 
-  getDashboardStats() {
-    const totalVehicles = this.vehicles.length;
-    const activeVehicles = this.vehicles.filter(v => v.status === 'On Trip').length;
-    const availableVehicles = this.vehicles.filter(v => v.status === 'Available').length;
-    const maintenanceVehicles = this.vehicles.filter(v => v.status === 'In Shop').length;
-
-    const activeTrips = this.trips.filter(t => t.status === 'Dispatched').length;
-    const pendingTrips = this.trips.filter(t => t.status === 'Draft').length;
-
-    const driversOnDuty = this.drivers.filter(d => d.status === 'On Trip').length;
-
-    const utilization = totalVehicles > 0 ? ((activeVehicles / totalVehicles) * 100).toFixed(1) : 0;
-
-    const financials = this.getVehicleFinancials();
-    const validEfficiencies = financials.filter(f => parseFloat(f.efficiency) > 0);
+  async getDashboardStats() {
+    const kpis = await apiCall('/api/reports/dashboard');
+    const analytics = await apiCall('/api/reports/analytics');
+    
+    // Average efficiency computation
+    const validEfficiencies = analytics.filter(f => parseFloat(f.fuel_efficiency) > 0);
     const avgEfficiency = validEfficiencies.length > 0 
-      ? (validEfficiencies.reduce((sum, f) => sum + parseFloat(f.efficiency), 0) / validEfficiencies.length).toFixed(2)
+      ? (validEfficiencies.reduce((sum, f) => sum + parseFloat(f.fuel_efficiency), 0) / validEfficiencies.length).toFixed(2)
       : '0.00';
 
-    const licenseAlerts = [];
-    const today = new Date();
-    const warningThreshold = 30 * 24 * 60 * 60 * 1000;
-
-    this.drivers.forEach(d => {
-      const expiry = new Date(d.expiryDate);
-      const timeDiff = expiry.getTime() - today.getTime();
-      if (timeDiff <= 0) {
-        licenseAlerts.push({ driver: d.name, licenseNo: d.licenseNo, status: 'EXPIRED', date: d.expiryDate });
-      } else if (timeDiff <= warningThreshold) {
-        licenseAlerts.push({ driver: d.name, licenseNo: d.licenseNo, status: 'EXPIRING_SOON', date: d.expiryDate });
-      }
+    // License alerts mapping from expiring drivers
+    const expiring = await apiCall('/api/drivers?expiring=true');
+    const licenseAlerts = expiring.map(d => {
+      const today = new Date();
+      const expiry = new Date(d.license_expiry_date);
+      const isExpired = expiry < today;
+      return {
+        driver: d.name,
+        licenseNo: d.license_number,
+        status: isExpired ? 'EXPIRED' : 'EXPIRING_SOON',
+        date: d.license_expiry_date.split('T')[0]
+      };
     });
 
     return {
-      activeVehicles,
-      availableVehicles,
-      maintenanceVehicles,
-      activeTrips,
-      pendingTrips,
-      driversOnDuty,
-      utilization,
+      activeVehicles: kpis.activeVehicles,
+      availableVehicles: kpis.availableVehicles,
+      maintenanceVehicles: kpis.inShopVehicles,
+      activeTrips: kpis.activeTrips,
+      pendingTrips: kpis.pendingTrips,
+      driversOnDuty: kpis.driversOnDuty,
+      utilization: parseFloat(kpis.fleetUtilization).toFixed(1),
       avgEfficiency,
       licenseAlerts
     };

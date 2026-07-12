@@ -38,6 +38,8 @@ export const Dashboard = () => {
   const [activeTrips, setActiveTrips] = useState([]);
   const [openMaint, setOpenMaint] = useState([]);
   const [emailLogs, setEmailLogs] = useState([]);
+  const [vehicles, setVehicles] = useState([]);
+  const [drivers, setDrivers] = useState([]);
 
   // Toast Notification state
   const [toast, setToast] = useState('');
@@ -49,12 +51,25 @@ export const Dashboard = () => {
   const [fuelCost, setFuelCost] = useState('');
   const [odoError, setOdoError] = useState('');
 
-  const loadData = () => {
-    setStats(db.getDashboardStats());
-    setFinancials(db.getVehicleFinancials());
-    setActiveTrips(db.getTrips().filter(t => t.status === 'Dispatched'));
-    setOpenMaint(db.getMaintenanceLogs().filter(m => m.status === 'Open'));
-    setEmailLogs(db.getEmailLogs().slice(0, 4)); // Show last 4 logs
+  const loadData = async () => {
+    try {
+      const statsData = await db.getDashboardStats();
+      const finData = await db.getVehicleFinancials();
+      const tripsData = await db.getTrips();
+      const maintData = await db.getMaintenanceLogs();
+      const vehiclesData = await db.getVehicles();
+      const driversData = await db.getDrivers();
+
+      setStats(statsData);
+      setFinancials(finData);
+      setActiveTrips(tripsData.filter(t => t.status === 'Dispatched'));
+      setOpenMaint(maintData.filter(m => m.status === 'Open'));
+      setVehicles(vehiclesData);
+      setDrivers(driversData);
+      setEmailLogs(db.getEmailLogs().slice(0, 4));
+    } catch (err) {
+      console.error(err);
+    }
   };
 
   useEffect(() => {
@@ -85,7 +100,7 @@ export const Dashboard = () => {
   };
 
   // Chart 2: Doughnut Fleet Distribution
-  const vehicles = db.getVehicles();
+  // Chart 2: Doughnut Fleet Distribution (using vehicles state)
   const statusCounts = { Available: 0, 'On Trip': 0, 'In Shop': 0, Retired: 0 };
   vehicles.forEach(v => {
     if (statusCounts[v.status] !== undefined) {
@@ -148,11 +163,11 @@ export const Dashboard = () => {
   };
 
   // Dispatch Simulated Email Expiry Reminders
-  const handleSendReminder = (licenseNo) => {
+  const handleSendReminder = async (licenseNo) => {
     try {
       const res = db.sendEmailReminder(licenseNo);
       setToast(res.message);
-      loadData();
+      await loadData();
       
       // Auto dismiss toast after 4s
       setTimeout(() => {
@@ -164,7 +179,7 @@ export const Dashboard = () => {
   };
 
   const handleOpenCompleteModal = (trip) => {
-    const v = db.getVehicles().find(item => item.regNo.toUpperCase() === trip.vehicleRegNo.toUpperCase());
+    const v = vehicles.find(item => item.regNo.toUpperCase() === trip.vehicleRegNo.toUpperCase());
     setCompletionTrip({
       ...trip,
       currentOdometer: v ? v.odometer : 0
@@ -175,7 +190,7 @@ export const Dashboard = () => {
     setOdoError('');
   };
 
-  const handleCompleteSubmit = (e) => {
+  const handleCompleteSubmit = async (e) => {
     e.preventDefault();
     setOdoError('');
 
@@ -185,13 +200,13 @@ export const Dashboard = () => {
     }
 
     try {
-      db.completeTrip(completionTrip.id, {
+      await db.completeTrip(completionTrip.id, {
         finalOdometer: finalOdo,
         fuelConsumed: fuelConsumed,
         fuelCost: fuelCost
       });
       setCompletionTrip(null);
-      loadData();
+      await loadData();
     } catch (err) {
       alert(err.message);
     }
@@ -432,7 +447,7 @@ export const Dashboard = () => {
             </thead>
             <tbody className="divide-y divide-slate-200 dark:divide-white/5 text-sm text-slate-700 dark:text-slate-200">
               {activeTrips.map(t => {
-                const driverObj = db.getDrivers().find(d => d.licenseNo === t.driverLicenseNo);
+                const driverObj = drivers.find(d => d.licenseNo === t.driverLicenseNo);
                 return (
                   <tr key={t.id} className="hover:bg-slate-50 dark:hover:bg-white/[0.01]">
                     <td className="px-6 py-4 font-bold">{t.id}</td>

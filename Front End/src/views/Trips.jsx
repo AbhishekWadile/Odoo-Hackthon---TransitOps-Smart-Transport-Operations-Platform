@@ -26,6 +26,7 @@ export const Trips = () => {
   // Selection options
   const [availVehicles, setAvailVehicles] = useState([]);
   const [validDrivers, setValidDrivers] = useState([]);
+  const [driversList, setDriversList] = useState([]);
   const [error, setError] = useState('');
 
   // Completion Modal state
@@ -35,8 +36,13 @@ export const Trips = () => {
   const [fuelCost, setFuelCost] = useState('');
   const [odoError, setOdoError] = useState('');
 
-  const loadTrips = () => {
-    setTrips(db.getTrips());
+  const loadTrips = async () => {
+    try {
+      setTrips(await db.getTrips());
+      setDriversList(await db.getDrivers());
+    } catch (err) {
+      console.error(err);
+    }
   };
 
   useEffect(() => {
@@ -52,7 +58,7 @@ export const Trips = () => {
     }
   };
 
-  const handleOpenCreationModal = () => {
+  const handleOpenCreationModal = async () => {
     setError('');
     setSource('');
     setDestination('');
@@ -62,21 +68,25 @@ export const Trips = () => {
     setDistance('');
     setRevenue('');
 
-    const vehicles = db.getVehicles().filter(v => v.status === 'Available');
-    setAvailVehicles(vehicles);
+    try {
+      const vehicles = (await db.getVehicles()).filter(v => v.status === 'Available');
+      setAvailVehicles(vehicles);
 
-    const today = new Date();
-    const drivers = db.getDrivers().filter(d => {
-      const isAvailable = d.status === 'Available';
-      const licenseValid = new Date(d.expiryDate) >= today;
-      return isAvailable && licenseValid;
-    });
-    setValidDrivers(drivers);
+      const today = new Date();
+      const drivers = (await db.getDrivers()).filter(d => {
+        const isAvailable = d.status === 'Available';
+        const licenseValid = new Date(d.expiryDate) >= today;
+        return isAvailable && licenseValid;
+      });
+      setValidDrivers(drivers);
 
-    setIsOpen(true);
+      setIsOpen(true);
+    } catch (err) {
+      setError(err.message);
+    }
   };
 
-  const handleCreateSubmit = (e) => {
+  const handleCreateSubmit = async (e) => {
     e.preventDefault();
     setError('');
 
@@ -91,36 +101,41 @@ export const Trips = () => {
     };
 
     try {
-      db.createTrip(data);
+      await db.createTrip(data);
       setIsOpen(false);
-      loadTrips();
+      await loadTrips();
     } catch (err) {
       setError(err.message);
     }
   };
 
-  const handleDispatch = (id) => {
+  const handleDispatch = async (id) => {
     try {
-      db.dispatchTrip(id);
-      loadTrips();
+      await db.dispatchTrip(id);
+      await loadTrips();
     } catch (err) {
       alert(err.message);
     }
   };
 
-  const handleOpenCompleteModal = (trip) => {
-    const v = db.getVehicles().find(item => item.regNo.toUpperCase() === trip.vehicleRegNo.toUpperCase());
-    setCompletionTrip({
-      ...trip,
-      currentOdometer: v ? v.odometer : 0
-    });
-    setFinalOdo('');
-    setFuelConsumed('');
-    setFuelCost('');
-    setOdoError('');
+  const handleOpenCompleteModal = async (trip) => {
+    try {
+      const vehiclesList = await db.getVehicles();
+      const v = vehiclesList.find(item => item.regNo.toUpperCase() === trip.vehicleRegNo.toUpperCase());
+      setCompletionTrip({
+        ...trip,
+        currentOdometer: v ? v.odometer : 0
+      });
+      setFinalOdo('');
+      setFuelConsumed('');
+      setFuelCost('');
+      setOdoError('');
+    } catch (err) {
+      alert(err.message);
+    }
   };
 
-  const handleCompleteSubmit = (e) => {
+  const handleCompleteSubmit = async (e) => {
     e.preventDefault();
     setOdoError('');
 
@@ -130,23 +145,23 @@ export const Trips = () => {
     }
 
     try {
-      db.completeTrip(completionTrip.id, {
+      await db.completeTrip(completionTrip.id, {
         finalOdometer: finalOdo,
         fuelConsumed: fuelConsumed,
         fuelCost: fuelCost
       });
       setCompletionTrip(null);
-      loadTrips();
+      await loadTrips();
     } catch (err) {
       alert(err.message);
     }
   };
 
-  const handleCancel = (id) => {
+  const handleCancel = async (id) => {
     if (confirm('Are you sure you want to cancel this trip?')) {
       try {
-        db.cancelTrip(id);
-        loadTrips();
+        await db.cancelTrip(id);
+        await loadTrips();
       } catch (err) {
         alert(err.message);
       }
@@ -246,7 +261,7 @@ export const Trips = () => {
             </thead>
             <tbody className="divide-y divide-slate-200 dark:divide-white/5 text-sm text-slate-700 dark:text-slate-200">
               {sortedTrips.map(t => {
-                const driverObj = db.getDrivers().find(d => d.licenseNo === t.driverLicenseNo);
+                const driverObj = driversList.find(d => d.licenseNo === t.driverLicenseNo);
                 return (
                   <tr key={t.id} className="hover:bg-slate-50 dark:hover:bg-white/[0.01]">
                     <td className="px-6 py-4 font-bold">{t.id}</td>

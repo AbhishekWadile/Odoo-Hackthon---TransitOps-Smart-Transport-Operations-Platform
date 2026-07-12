@@ -29,22 +29,28 @@ export const Expenses = () => {
   const [expDate, setExpDate] = useState('');
   const [expDesc, setExpDesc] = useState('');
   const [expError, setExpError] = useState('');
+  const [vehicles, setVehicles] = useState([]);
 
-  const loadData = () => {
-    setFuelLogs(db.getFuelLogs());
-    setExpenses(db.getExpenses());
+  const loadData = async () => {
+    try {
+      setFuelLogs(await db.getFuelLogs());
+      setExpenses(await db.getExpenses());
+      setVehicles(await db.getVehicles());
+    } catch (err) {
+      console.error(err);
+    }
   };
 
   useEffect(() => {
     loadData();
   }, []);
 
-  const handleFuelSubmit = (e) => {
+  const handleFuelSubmit = async (e) => {
     e.preventDefault();
     setFuelError('');
 
     try {
-      db.addFuelLog({
+      await db.addFuelLog({
         vehicleRegNo: fuelVehicle,
         liters: fuelLiters,
         cost: fuelCost,
@@ -55,18 +61,18 @@ export const Expenses = () => {
       setFuelLiters('');
       setFuelCost('');
       setFuelDate('');
-      loadData();
+      await loadData();
     } catch (err) {
       setFuelError(err.message);
     }
   };
 
-  const handleExpenseSubmit = (e) => {
+  const handleExpenseSubmit = async (e) => {
     e.preventDefault();
     setExpError('');
 
     try {
-      db.addExpense({
+      await db.addExpense({
         vehicleRegNo: expVehicle,
         type: expType,
         cost: expCost,
@@ -79,7 +85,7 @@ export const Expenses = () => {
       setExpCost('');
       setExpDate('');
       setExpDesc('');
-      loadData();
+      await loadData();
     } catch (err) {
       setExpError(err.message);
     }
@@ -303,7 +309,7 @@ export const Expenses = () => {
                   className="w-full px-3.5 py-2.5 bg-slate-100 dark:bg-slate-850 border border-slate-200 dark:border-white/5 rounded-lg text-slate-650 dark:text-slate-300 text-xs focus:border-blue-500 outline-none cursor-pointer"
                 >
                   <option value="">-- Select Vehicle --</option>
-                  {db.getVehicles().map(v => (
+                  {vehicles.map(v => (
                     <option key={v.regNo} value={v.regNo}>{v.regNo} - {v.name}</option>
                   ))}
                 </select>
@@ -401,7 +407,7 @@ export const Expenses = () => {
                   className="w-full px-3.5 py-2.5 bg-slate-100 dark:bg-slate-850 border border-slate-200 dark:border-white/5 rounded-lg text-slate-650 dark:text-slate-300 text-xs focus:border-blue-500 outline-none cursor-pointer"
                 >
                   <option value="">-- Select Vehicle --</option>
-                  {db.getVehicles().map(v => (
+                  {vehicles.map(v => (
                     <option key={v.regNo} value={v.regNo}>{v.regNo} - {v.name}</option>
                   ))}
                 </select>

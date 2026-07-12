@@ -7,8 +7,16 @@ import 'jspdf-autotable';
 export const Reports = () => {
   const [financials, setFinancials] = useState([]);
 
+  const loadData = async () => {
+    try {
+      setFinancials(await db.getVehicleFinancials());
+    } catch (err) {
+      console.error(err);
+    }
+  };
+
   useEffect(() => {
-    setFinancials(db.getVehicleFinancials());
+    loadData();
   }, []);
 
   const handleExportCSV = () => {

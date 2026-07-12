@@ -34,8 +34,12 @@ export const Vehicles = () => {
   const [status, setStatus] = useState('Available');
   const [error, setError] = useState('');
 
-  const loadVehicles = () => {
-    setVehicles(db.getVehicles());
+  const loadVehicles = async () => {
+    try {
+      setVehicles(await db.getVehicles());
+    } catch (err) {
+      console.error(err);
+    }
   };
 
   useEffect(() => {
@@ -76,7 +80,7 @@ export const Vehicles = () => {
     setIsOpen(true);
   };
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
     setError('');
 
@@ -84,22 +88,22 @@ export const Vehicles = () => {
 
     try {
       if (editReg) {
-        db.updateVehicle(editReg, data);
+        await db.updateVehicle(editReg, data);
       } else {
-        db.addVehicle(data);
+        await db.addVehicle(data);
       }
       setIsOpen(false);
-      loadVehicles();
+      await loadVehicles();
     } catch (err) {
       setError(err.message);
     }
   };
 
-  const handleDelete = (reg) => {
+  const handleDelete = async (reg) => {
     if (confirm(`Are you sure you want to delete vehicle ${reg}?`)) {
       try {
-        db.deleteVehicle(reg);
-        loadVehicles();
+        await db.deleteVehicle(reg);
+        await loadVehicles();
       } catch (err) {
         alert(err.message);
       }

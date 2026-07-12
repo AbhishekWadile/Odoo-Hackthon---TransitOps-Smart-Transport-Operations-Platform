@@ -17,9 +17,16 @@ export const Maintenance = () => {
   const [date, setDate] = useState('');
   const [cost, setCost] = useState('');
   const [error, setError] = useState('');
+  const [availableVehicles, setAvailableVehicles] = useState([]);
 
-  const loadLogs = () => {
-    setLogs(db.getMaintenanceLogs());
+  const loadLogs = async () => {
+    try {
+      setLogs(await db.getMaintenanceLogs());
+      const allVehicles = await db.getVehicles();
+      setAvailableVehicles(allVehicles.filter(v => v.status === 'Available'));
+    } catch (err) {
+      console.error(err);
+    }
   };
 
   useEffect(() => {
@@ -36,7 +43,7 @@ export const Maintenance = () => {
     setIsOpen(true);
   };
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
     setError('');
 
@@ -49,18 +56,18 @@ export const Maintenance = () => {
     };
 
     try {
-      db.addMaintenanceLog(data);
+      await db.addMaintenanceLog(data);
       setIsOpen(false);
-      loadLogs();
+      await loadLogs();
     } catch (err) {
       setError(err.message);
     }
   };
 
-  const handleCloseLog = (id) => {
+  const handleCloseLog = async (id) => {
     try {
-      db.closeMaintenanceLog(id);
-      loadLogs();
+      await db.closeMaintenanceLog(id);
+      await loadLogs();
     } catch (err) {
       alert(err.message);
     }
@@ -206,7 +213,7 @@ export const Maintenance = () => {
                   className="w-full px-3.5 py-2.5 bg-slate-100 dark:bg-slate-850 border border-slate-200 dark:border-white/5 rounded-lg text-slate-650 dark:text-slate-300 text-xs focus:border-blue-500 outline-none cursor-pointer"
                 >
                   <option value="">-- Choose Vehicle --</option>
-                  {db.getVehicles().filter(v => v.status === 'Available').map(v => (
+                  {availableVehicles.map(v => (
                     <option key={v.regNo} value={v.regNo}>{v.regNo} - {v.name}</option>
                   ))}
                 </select>

@@ -26,8 +26,12 @@ export const Drivers = () => {
   const [status, setStatus] = useState('Available');
   const [error, setError] = useState('');
 
-  const loadDrivers = () => {
-    setDrivers(db.getDrivers());
+  const loadDrivers = async () => {
+    try {
+      setDrivers(await db.getDrivers());
+    } catch (err) {
+      console.error(err);
+    }
   };
 
   useEffect(() => {
@@ -67,7 +71,7 @@ export const Drivers = () => {
     setIsOpen(true);
   };
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
     setError('');
 
@@ -75,22 +79,22 @@ export const Drivers = () => {
 
     try {
       if (editLicense) {
-        db.updateDriver(editLicense, data);
+        await db.updateDriver(editLicense, data);
       } else {
-        db.addDriver(data);
+        await db.addDriver(data);
       }
       setIsOpen(false);
-      loadDrivers();
+      await loadDrivers();
     } catch (err) {
       setError(err.message);
     }
   };
 
-  const handleDelete = (license) => {
+  const handleDelete = async (license) => {
     if (confirm(`Are you sure you want to delete driver with license ${license}?`)) {
       try {
-        db.deleteDriver(license);
-        loadDrivers();
+        await db.deleteDriver(license);
+        await loadDrivers();
       } catch (err) {
         alert(err.message);
       }
