@@ -434,7 +434,7 @@ export const Dashboard = () => {
                   />
                 </div>
                 <div>
-                  <label className="block text-[10px] font-bold text-slate-500 uppercase tracking-widest mb-1.5">Fuel Cost ($) *</label>
+                  <label className="block text-[10px] font-bold text-slate-500 uppercase tracking-widest mb-1.5">Fuel Cost (₹) *</label>
                   <input 
                     type="number" 
                     required 

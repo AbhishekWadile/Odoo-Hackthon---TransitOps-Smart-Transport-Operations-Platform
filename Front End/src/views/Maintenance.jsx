@@ -76,8 +76,8 @@ export const Maintenance = () => {
     setError('');
   };
 
-  // Fleet Manager can log entries; Financial Analyst is read-only (cost review)
-  const isManager = user && user.role === 'Fleet Manager';
+  // Financial Analyst has the maintenance tab, so they can log entries & close logs
+  const canWrite = user && user.role === 'Financial Analyst';
 
   return (
     <div className="space-y-6 text-left">
@@ -143,7 +143,7 @@ export const Maintenance = () => {
                 />
               </div>
               <div className="space-y-1">
-                <label className="block text-[10px] font-bold text-slate-500 uppercase tracking-widest">Estimated Cost ($)</label>
+                <label className="block text-[10px] font-bold text-slate-500 uppercase tracking-widest">Estimated Cost (₹)</label>
                 <input 
                   type="number" 
                   required
@@ -168,7 +168,7 @@ export const Maintenance = () => {
             </div>
 
             {/* Action buttons */}
-            {isManager ? (
+            {canWrite ? (
               <div className="flex gap-3 pt-2">
                 <button
                   type="submit"
@@ -185,8 +185,8 @@ export const Maintenance = () => {
                 </button>
               </div>
             ) : (
-              <div className="p-3 bg-slate-900/40 border border-slate-800 rounded-xl text-center text-slate-555 text-xs font-bold uppercase tracking-wider">
-                Fleet Manager Access Scoped Only
+              <div className="p-3 bg-slate-900/40 border border-slate-800 rounded-xl text-center text-slate-500 text-xs font-bold uppercase tracking-wider">
+                Financial Analyst Access Scoped Only
               </div>
             )}
 
@@ -242,11 +242,11 @@ export const Maintenance = () => {
                       }`}>
                         {isOpenLog ? 'In Shop' : 'Closed'}
                       </span>
-                      <span className="text-slate-400">${log.cost.toLocaleString()}</span>
+                      <span className="text-slate-400">₹{log.cost.toLocaleString()}</span>
                       <span className="text-[10px] text-slate-500 font-medium">{log.date}</span>
                     </div>
 
-                    {isManager && isOpenLog && (
+                    {canWrite && isOpenLog && (
                       <button
                         onClick={() => handleCloseLog(log.id)}
                         className="px-2.5 py-1.5 bg-emerald-950/30 hover:bg-emerald-900/20 border border-emerald-500/30 text-emerald-400 font-bold text-[10px] rounded-lg transition-all cursor-pointer flex items-center gap-1"

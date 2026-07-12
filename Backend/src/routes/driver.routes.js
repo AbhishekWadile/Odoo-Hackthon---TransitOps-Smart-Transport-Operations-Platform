@@ -6,8 +6,8 @@ const router = express.Router();
 
 router.get('/', authenticate, DriverController.getAllDrivers);
 router.get('/:id', authenticate, DriverController.getDriverById);
-router.post('/', authenticate, authorize(['Safety Officer', 'Fleet Manager']), DriverController.createDriver);
-router.put('/:id', authenticate, authorize(['Safety Officer', 'Fleet Manager']), DriverController.updateDriver);
-router.delete('/:id', authenticate, authorize(['Safety Officer', 'Fleet Manager']), DriverController.deleteDriver);
+router.post('/', authenticate, authorize(['Safety Officer']), DriverController.createDriver);
+router.put('/:id', authenticate, authorize(['Safety Officer']), DriverController.updateDriver);
+router.delete('/:id', authenticate, authorize(['Safety Officer']), DriverController.deleteDriver);
 
 module.exports = router;

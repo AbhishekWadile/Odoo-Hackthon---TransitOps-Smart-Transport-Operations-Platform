@@ -126,10 +126,10 @@ export const Expenses = () => {
       {/* KPI Summary Row */}
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
         {[
-          { label: 'Total Spend', value: `$${totalSpend.toLocaleString()}`,        icon: <DollarSign className="w-4 h-4" />, color: 'text-[#f59e0b]',  bg: 'bg-[#92400e]/15 border-[#92400e]/30' },
-          { label: 'Fuel Cost',   value: `$${totalFuelCost.toLocaleString()}`,      icon: <Fuel        className="w-4 h-4" />, color: 'text-blue-400',   bg: 'bg-blue-950/30 border-blue-500/20' },
+          { label: 'Total Spend', value: `₹${totalSpend.toLocaleString()}`,        icon: <DollarSign className="w-4 h-4" />, color: 'text-[#f59e0b]',  bg: 'bg-[#92400e]/15 border-[#92400e]/30' },
+          { label: 'Fuel Cost',   value: `₹${totalFuelCost.toLocaleString()}`,      icon: <Fuel        className="w-4 h-4" />, color: 'text-blue-400',   bg: 'bg-blue-950/30 border-blue-500/20' },
           { label: 'Fuel Volume', value: `${totalFuelLiters.toLocaleString()} L`,  icon: <Droplets    className="w-4 h-4" />, color: 'text-cyan-400',    bg: 'bg-cyan-950/30 border-cyan-500/20' },
-          { label: 'Other Costs', value: `$${totalExpCost.toLocaleString()}`,      icon: <TrendingUp  className="w-4 h-4" />, color: 'text-purple-400', bg: 'bg-purple-950/30 border-purple-500/20' },
+          { label: 'Other Costs', value: `₹${totalExpCost.toLocaleString()}`,      icon: <TrendingUp  className="w-4 h-4" />, color: 'text-purple-400', bg: 'bg-purple-950/30 border-purple-500/20' },
         ].map(({ label, value, icon, color, bg }) => (
           <div key={label} className={`${bg} border rounded-2xl px-5 py-4 flex items-center gap-3`}>
             <div className={`${color} opacity-80`}>{icon}</div>
@@ -191,7 +191,7 @@ export const Expenses = () => {
                   <td className="px-6 py-4 text-slate-400">{f.id}</td>
                   <td className="px-6 py-4 font-extrabold text-cyan-400">{f.vehicleRegNo}</td>
                   <td className="px-6 py-4 text-slate-300">{(f.liters || 0).toLocaleString()} L</td>
-                  <td className="px-6 py-4 text-[#f59e0b] font-extrabold">${(f.cost || 0).toLocaleString()}</td>
+                  <td className="px-6 py-4 text-[#f59e0b] font-extrabold">₹{(f.cost || 0).toLocaleString()}</td>
                   <td className="px-6 py-4 text-slate-400">{f.date}</td>
                   <td className="px-6 py-4">
                     {f.tripId
@@ -279,7 +279,7 @@ export const Expenses = () => {
                       {e.type}
                     </span>
                   </td>
-                  <td className="px-6 py-4 text-[#f59e0b] font-extrabold">${(e.cost || 0).toLocaleString()}</td>
+                  <td className="px-6 py-4 text-[#f59e0b] font-extrabold">₹{(e.cost || 0).toLocaleString()}</td>
                   <td className="px-6 py-4 text-slate-400">{e.date}</td>
                   <td className="px-6 py-4 text-slate-400 truncate max-w-[180px]">{e.description || '—'}</td>
                 </tr>
@@ -326,7 +326,7 @@ export const Expenses = () => {
                     placeholder="e.g. 120" className={inputCls} />
                 </div>
                 <div>
-                  <label className={labelCls}>Total Cost ($) *</label>
+                  <label className={labelCls}>Total Cost (₹) *</label>
                   <input type="number" required min="0.5"
                     value={fuelCost} onChange={e => setFuelCost(e.target.value)}
                     placeholder="e.g. 240" className={inputCls} />
@@ -383,7 +383,7 @@ export const Expenses = () => {
                   </select>
                 </div>
                 <div>
-                  <label className={labelCls}>Amount ($) *</label>
+                  <label className={labelCls}>Amount (₹) *</label>
                   <input type="number" required min="0.5"
                     value={expCost} onChange={e => setExpCost(e.target.value)}
                     placeholder="e.g. 50" className={inputCls} />

@@ -33,11 +33,17 @@ export const Trips = () => {
   const [fuelConsumed, setFuelConsumed] = useState('');
   const [fuelCost, setFuelCost] = useState('');
   const [odoError, setOdoError] = useState('');
+  const [selectedTripId, setSelectedTripId] = useState(null);
 
-  const loadData = async () => {
+  const loadData = async (shouldSelectNewId = null) => {
     try {
       const tripsList = await db.getTrips();
       setTrips(tripsList);
+      if (shouldSelectNewId) {
+        setSelectedTripId(shouldSelectNewId);
+      } else if (tripsList.length && !selectedTripId) {
+        setSelectedTripId(tripsList[0].id);
+      }
       await loadAvailables();
     } catch (err) {
       console.error(err);
@@ -71,7 +77,7 @@ export const Trips = () => {
   const capacityExceeded = selectedVehicleObj && cargoNum > selectedVehicleObj.maxLoad;
   const capacityOverAmount = selectedVehicleObj ? cargoNum - selectedVehicleObj.maxLoad : 0;
 
-  const handleCreateSubmit = async (e) => {
+  const handleCreateSubmit = async (e, shouldDispatch = false) => {
     e.preventDefault();
     if (capacityExceeded) return;
 
@@ -88,8 +94,9 @@ export const Trips = () => {
 
     try {
       const newTrip = await db.createTrip(data);
-      // Immediately dispatch
-      await db.dispatchTrip(newTrip.id);
+      if (shouldDispatch) {
+        await db.dispatchTrip(newTrip.id);
+      }
       
       // Reset form
       setSource('');
@@ -101,9 +108,19 @@ export const Trips = () => {
       setRevenue('');
       setError('');
       
-      await loadData();
+      await loadData(newTrip.id);
     } catch (err) {
       setError(err.message);
+    }
+  };
+
+  const handleDispatchDraft = async (e, id) => {
+    e.stopPropagation();
+    try {
+      await db.dispatchTrip(id);
+      await loadData(id);
+    } catch (err) {
+      alert(err.message);
     }
   };
 
@@ -174,32 +191,83 @@ export const Trips = () => {
         <div className="lg:col-span-5 bg-[#141824]/40 border border-slate-800 rounded-2xl p-6 shadow-2xl space-y-6">
           
           {/* Progress stepper */}
-          <div className="space-y-2.5">
-            <span className="text-[10px] font-bold text-slate-500 uppercase tracking-widest">Trip Lifecycle</span>
-            <div className="flex items-center justify-between px-2 pt-1 font-bold text-[10px] text-slate-400 relative">
-              <div className="absolute left-6 right-6 top-4.5 h-[2px] bg-slate-800 z-0"></div>
-              
-              <div className="flex flex-col items-center gap-1.5 z-10">
-                <div className="w-6 h-6 rounded-full bg-emerald-500 flex items-center justify-center text-white ring-4 ring-emerald-500/10">1</div>
-                <span className="text-emerald-400">Draft</span>
+          {(() => {
+            const selectedTrip = trips.find(t => t.id === selectedTripId);
+            const status = selectedTrip ? selectedTrip.status : 'Draft';
+            const isDraftActive = status === 'Draft' || status === 'Pending';
+            const isDispatchedActive = status === 'Dispatched' || status === 'On Trip';
+            const isCompletedActive = status === 'Completed';
+            const isCancelledActive = status === 'Cancelled';
+            
+            return (
+              <div className="space-y-2.5">
+                <div className="flex justify-between items-center text-[10px] uppercase tracking-widest font-bold">
+                  <span className="text-slate-500">Trip Lifecycle</span>
+                  {selectedTrip && (
+                    <span className="text-amber-500 font-extrabold normal-case">
+                      Active Asset: {selectedTrip.tripId || `TR-${selectedTrip.id}`}
+                    </span>
+                  )}
+                </div>
+                <div className="flex items-center justify-between px-2 pt-1 font-bold text-[10px] text-slate-400 relative">
+                  <div className="absolute left-6 right-6 top-4.5 h-[2px] bg-slate-800 z-0"></div>
+                  
+                  {/* Step 1: Draft */}
+                  <div className="flex flex-col items-center gap-1.5 z-10">
+                    <div className={`w-6 h-6 rounded-full flex items-center justify-center transition-all duration-300 ${
+                      isDraftActive
+                        ? 'bg-emerald-500 text-white ring-4 ring-emerald-500/10'
+                        : 'bg-emerald-500 text-white'
+                    }`}>
+                      1
+                    </div>
+                    <span className={isDraftActive ? 'text-emerald-400' : 'text-slate-400'}>Draft</span>
+                  </div>
+
+                  {/* Step 2: Dispatched */}
+                  <div className="flex flex-col items-center gap-1.5 z-10">
+                    <div className={`w-6 h-6 rounded-full flex items-center justify-center transition-all duration-300 ${
+                      isDispatchedActive
+                        ? 'bg-blue-500 text-white ring-4 ring-blue-500/10'
+                        : (isCompletedActive)
+                          ? 'bg-emerald-500 text-white'
+                          : 'bg-slate-800 text-slate-500'
+                    }`}>
+                      2
+                    </div>
+                    <span className={isDispatchedActive ? 'text-blue-400' : isCompletedActive ? 'text-emerald-400' : 'text-slate-400'}>Dispatched</span>
+                  </div>
+
+                  {/* Step 3: Completed */}
+                  <div className="flex flex-col items-center gap-1.5 z-10">
+                    <div className={`w-6 h-6 rounded-full flex items-center justify-center transition-all duration-300 ${
+                      isCompletedActive
+                        ? 'bg-emerald-500 text-white ring-4 ring-emerald-500/10'
+                        : 'bg-slate-800 text-slate-500'
+                    }`}>
+                      3
+                    </div>
+                    <span className={isCompletedActive ? 'text-emerald-400' : 'text-slate-400'}>Completed</span>
+                  </div>
+
+                  {/* Step 4: Cancelled */}
+                  <div className="flex flex-col items-center gap-1.5 z-10">
+                    <div className={`w-6 h-6 rounded-full flex items-center justify-center transition-all duration-300 ${
+                      isCancelledActive
+                        ? 'bg-red-500 text-white ring-4 ring-red-500/10'
+                        : 'bg-slate-800 text-slate-500'
+                    }`}>
+                      4
+                    </div>
+                    <span className={isCancelledActive ? 'text-red-400' : 'text-slate-400'}>Cancelled</span>
+                  </div>
+                </div>
               </div>
-              <div className="flex flex-col items-center gap-1.5 z-10">
-                <div className="w-6 h-6 rounded-full bg-slate-800 flex items-center justify-center text-slate-500">2</div>
-                <span>Dispatched</span>
-              </div>
-              <div className="flex flex-col items-center gap-1.5 z-10">
-                <div className="w-6 h-6 rounded-full bg-slate-800 flex items-center justify-center text-slate-500">3</div>
-                <span>Completed</span>
-              </div>
-              <div className="flex flex-col items-center gap-1.5 z-10">
-                <div className="w-6 h-6 rounded-full bg-slate-800 flex items-center justify-center text-slate-500">4</div>
-                <span>Cancelled</span>
-              </div>
-            </div>
-          </div>
+            );
+          })()}
 
           {/* Form */}
-          <form onSubmit={handleCreateSubmit} className="space-y-4 pt-2">
+          <form className="space-y-4 pt-2">
             
             <h3 className="text-sm font-extrabold text-white uppercase tracking-widest mb-1">Create Trip</h3>
             
@@ -306,20 +374,31 @@ export const Trips = () => {
 
             {/* Action buttons */}
             {canManage ? (
-              <div className="flex gap-3 pt-2">
-                <button
-                  type="submit"
-                  disabled={capacityExceeded}
-                  className="flex-grow py-3.5 bg-[#92400e] hover:bg-[#78350f] disabled:bg-slate-800 disabled:text-slate-500 text-white font-bold text-xs rounded-xl shadow-lg transition-all cursor-pointer disabled:cursor-not-allowed text-center"
-                >
-                  Dispatch
-                </button>
+              <div className="flex flex-col gap-3 pt-2">
+                <div className="flex gap-3">
+                  <button
+                    type="button"
+                    onClick={(e) => handleCreateSubmit(e, false)}
+                    disabled={capacityExceeded}
+                    className="flex-grow py-3 bg-slate-800 hover:bg-slate-700 disabled:bg-slate-900 disabled:text-slate-600 text-white font-bold text-xs rounded-xl border border-slate-700 transition-all cursor-pointer disabled:cursor-not-allowed text-center"
+                  >
+                    Save as Draft
+                  </button>
+                  <button
+                    type="button"
+                    onClick={(e) => handleCreateSubmit(e, true)}
+                    disabled={capacityExceeded}
+                    className="flex-grow py-3 bg-[#92400e] hover:bg-[#78350f] disabled:bg-slate-900 disabled:text-slate-650 text-white font-bold text-xs rounded-xl shadow-lg transition-all cursor-pointer disabled:cursor-not-allowed text-center"
+                  >
+                    Dispatch
+                  </button>
+                </div>
                 <button
                   type="button"
                   onClick={handleClear}
-                  className="px-5 py-3.5 bg-red-950/30 hover:bg-red-900/30 text-red-400 font-bold text-xs rounded-xl border border-red-900/30 transition-all cursor-pointer"
+                  className="w-full py-2.5 bg-red-950/20 hover:bg-red-900/30 text-red-400 font-bold text-xs rounded-xl border border-red-900/30 transition-all cursor-pointer text-center"
                 >
-                  Cancel
+                  Clear Form
                 </button>
               </div>
             ) : (
@@ -342,16 +421,20 @@ export const Trips = () => {
               const isDispatched = trip.status === 'Dispatched' || trip.status === 'On Trip';
               const isCompleted = trip.status === 'Completed';
               const isCancelled = trip.status === 'Cancelled';
+              const isSelected = selectedTripId === trip.id;
               
               return (
                 <div 
                   key={trip.id} 
-                  className={`bg-[#141824]/40 border rounded-2xl p-5 space-y-3 transition-all relative ${
-                    isCancelled 
-                      ? 'border-red-900/40 bg-red-950/5' 
-                      : isCompleted 
-                        ? 'border-slate-800 bg-slate-900/10' 
-                        : 'border-slate-800 hover:border-slate-700 shadow-xl'
+                  onClick={() => setSelectedTripId(trip.id)}
+                  className={`bg-[#141824]/40 border rounded-2xl p-5 space-y-3 transition-all relative cursor-pointer ${
+                    isSelected
+                      ? 'border-[#92400e] ring-1 ring-[#92400e]/30'
+                      : isCancelled 
+                        ? 'border-red-900/40 bg-red-950/5' 
+                        : isCompleted 
+                          ? 'border-slate-850 bg-slate-900/10 opacity-70' 
+                          : 'border-slate-800 hover:border-slate-700 shadow-xl'
                   }`}
                 >
                   
@@ -399,20 +482,38 @@ export const Trips = () => {
                     </div>
 
                     {/* Actions buttons */}
-                    {canManage && isDispatched && (
+                    {canManage && (
                       <div className="flex gap-2">
-                        <button
-                          onClick={() => handleOpenComplete(trip)}
-                          className="px-2.5 py-1.5 bg-emerald-950/30 hover:bg-emerald-900/20 border border-emerald-500/30 text-emerald-400 font-bold text-[10px] rounded-lg transition-all cursor-pointer"
-                        >
-                          Complete
-                        </button>
-                        <button
-                          onClick={() => handleCancel(trip.id)}
-                          className="px-2.5 py-1.5 bg-red-950/30 hover:bg-red-900/20 border border-red-900/30 text-red-400 font-bold text-[10px] rounded-lg transition-all cursor-pointer"
-                        >
-                          Cancel
-                        </button>
+                        {trip.status === 'Draft' && (
+                          <button
+                            onClick={(e) => handleDispatchDraft(e, trip.id)}
+                            className="px-2.5 py-1.5 bg-blue-950/30 hover:bg-blue-900/20 border border-blue-500/30 text-blue-400 font-bold text-[10px] rounded-lg transition-all cursor-pointer"
+                          >
+                            Dispatch
+                          </button>
+                        )}
+                        {isDispatched && (
+                          <>
+                            <button
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                handleOpenComplete(trip);
+                              }}
+                              className="px-2.5 py-1.5 bg-emerald-950/30 hover:bg-emerald-900/20 border border-emerald-500/30 text-emerald-400 font-bold text-[10px] rounded-lg transition-all cursor-pointer"
+                            >
+                              Complete
+                            </button>
+                            <button
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                handleCancel(trip.id);
+                              }}
+                              className="px-2.5 py-1.5 bg-red-950/30 hover:bg-red-900/20 border border-red-900/30 text-red-400 font-bold text-[10px] rounded-lg transition-all cursor-pointer"
+                            >
+                              Cancel
+                            </button>
+                          </>
+                        )}
                       </div>
                     )}
                   </div>
@@ -498,7 +599,7 @@ export const Trips = () => {
                   />
                 </div>
                 <div>
-                  <label className="block text-[10px] font-bold text-slate-500 uppercase tracking-widest mb-1.5">Fuel Cost ($) *</label>
+                  <label className="block text-[10px] font-bold text-slate-500 uppercase tracking-widest mb-1.5">Fuel Cost (₹) *</label>
                   <input 
                     type="number" 
                     required 

@@ -274,7 +274,7 @@ export const Vehicles = () => {
                   <td className="px-6 py-4 text-slate-400">{v.type}</td>
                   <td className="px-6 py-4 text-right text-slate-300">{v.maxLoad.toLocaleString()} kg</td>
                   <td className="px-6 py-4 text-right text-slate-300">{v.odometer.toLocaleString()}</td>
-                  <td className="px-6 py-4 text-right text-slate-300">${v.acquisitionCost.toLocaleString()}</td>
+                  <td className="px-6 py-4 text-right text-slate-300">₹{v.acquisitionCost.toLocaleString()}</td>
                   <td className="px-6 py-4">
                     <span className={`px-2.5 py-1 text-[10px] font-extrabold uppercase tracking-wider rounded-lg inline-block text-center min-w-[90px] ${
                       v.status === 'Available' ? 'bg-emerald-950/30 text-emerald-400 border border-emerald-500/20' :
@@ -575,7 +575,7 @@ export const Vehicles = () => {
                 </div>
 
                 <div>
-                  <label className="block text-xs text-slate-500 dark:text-slate-400 mb-1 font-medium">Acquisition Cost ($) *</label>
+                  <label className="block text-xs text-slate-500 dark:text-slate-400 mb-1 font-medium">Acquisition Cost (₹) *</label>
                   <input 
                     type="number" 
                     required

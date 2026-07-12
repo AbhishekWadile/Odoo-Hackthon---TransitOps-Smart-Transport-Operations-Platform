@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import db from '../services/store';
 import { useAuth } from '../context/AuthContext';
-import { Search, Plus, Edit2, Trash2 } from 'lucide-react';
+import { Search, Plus, Edit2, Trash2, Mail } from 'lucide-react';
 
 export const Drivers = () => {
   const { user } = useAuth();
@@ -23,6 +23,7 @@ export const Drivers = () => {
   const [safetyScore, setSafetyScore] = useState('');
   const [status, setStatus] = useState('Available');
   const [error, setError] = useState('');
+  const [emailLogs, setEmailLogs] = useState([]);
 
   // Row selection for toggle actions
   const [selectedLicense, setSelectedLicense] = useState(null);
@@ -34,6 +35,7 @@ export const Drivers = () => {
       if (list.length && !selectedLicense) {
         setSelectedLicense(list[0].licenseNo);
       }
+      setEmailLogs(db.getEmailLogs());
     } catch (err) {
       console.error(err);
     }
@@ -119,6 +121,16 @@ export const Drivers = () => {
     try {
       await db.updateDriver(selectedLicense, { ...drv, status: nextStatus });
       await loadDrivers();
+    } catch (err) {
+      alert(err.message);
+    }
+  };
+
+  const handleSendReminder = (licenseNo) => {
+    try {
+      const res = db.sendEmailReminder(licenseNo);
+      alert(res.message);
+      setEmailLogs(db.getEmailLogs());
     } catch (err) {
       alert(err.message);
     }
@@ -290,6 +302,13 @@ export const Drivers = () => {
                             <Edit2 className="w-3.5 h-3.5" />
                           </button>
                           <button
+                            onClick={() => handleSendReminder(d.licenseNo)}
+                            className="p-1.5 bg-sky-950/30 hover:bg-sky-900/40 text-sky-400 rounded-lg transition-all cursor-pointer border border-sky-900/30"
+                            title="Send Email Reminder"
+                          >
+                            <Mail className="w-3.5 h-3.5" />
+                          </button>
+                          <button
                             onClick={() => handleDelete(d.licenseNo)}
                             className="p-1.5 bg-red-950/30 hover:bg-red-900/40 text-red-400 rounded-lg transition-all cursor-pointer border border-red-900/30"
                             title="Delete Driver"
@@ -354,6 +373,45 @@ export const Drivers = () => {
       {/* Rules footer */}
       <div className="text-[10px] font-bold text-amber-500/80 px-2 tracking-wide uppercase">
         Rule: Expired license or Suspended status → blocked from trip assignment
+      </div>
+
+      {/* Email Notification Logs Section */}
+      <div className="bg-[#141824]/40 border border-slate-800 rounded-2xl p-6 shadow-2xl space-y-4">
+        <div>
+          <h3 className="text-sm font-extrabold text-white uppercase tracking-widest">Email Notification Logs</h3>
+          <p className="text-[10px] text-slate-500 font-medium mt-0.5">History of license renewal reminders and warnings sent to drivers.</p>
+        </div>
+        <div className="overflow-x-auto w-full">
+          <table className="w-full text-left border-collapse">
+            <thead>
+              <tr className="border-b border-slate-800 text-slate-500 text-[10px] font-bold uppercase tracking-wider">
+                <th className="px-4 py-3">Log ID</th>
+                <th className="px-4 py-3">Driver</th>
+                <th className="px-4 py-3">Email Address</th>
+                <th className="px-4 py-3">Subject</th>
+                <th className="px-4 py-3 text-right">Date Sent</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-slate-900/60 text-xs font-bold text-slate-350">
+              {emailLogs.map((log) => (
+                <tr key={log.id} className="hover:bg-slate-900/10 transition-colors">
+                  <td className="px-4 py-4 text-white font-extrabold">{log.id}</td>
+                  <td className="px-4 py-4 text-slate-300">{log.driverName}</td>
+                  <td className="px-4 py-4 text-cyan-400">{log.driverEmail}</td>
+                  <td className="px-4 py-4 text-slate-400">{log.subject}</td>
+                  <td className="px-4 py-4 text-right text-slate-500">{log.dateSent}</td>
+                </tr>
+              ))}
+              {emailLogs.length === 0 && (
+                <tr>
+                  <td colSpan="5" className="px-4 py-8 text-center text-slate-500 font-medium">
+                    No notification emails sent yet.
+                  </td>
+                </tr>
+              )}
+            </tbody>
+          </table>
+        </div>
       </div>
 
       {/* Add / Edit Modal */}

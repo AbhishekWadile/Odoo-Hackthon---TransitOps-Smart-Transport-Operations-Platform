@@ -19,10 +19,10 @@ import {
 // Financial Analyst: expenses, fuel consumption, maintenance costs, profitability
 // ──────────────────────────────────────────────────────────────────────────────
 export const ROLE_PERMISSIONS = {
-  'Fleet Manager':      ['dashboard', 'vehicles', 'reports'],
-  'Dispatcher':         ['dashboard', 'trips'],
-  'Safety Officer':     ['dashboard', 'drivers'],
-  'Financial Analyst':  ['dashboard', 'expenses', 'maintenance', 'reports'],
+  'Fleet Manager':      ['dashboard', 'vehicles', 'reports', 'settings'],
+  'Dispatcher':         ['dashboard', 'trips', 'settings'],
+  'Safety Officer':     ['dashboard', 'drivers', 'settings'],
+  'Financial Analyst':  ['dashboard', 'expenses', 'maintenance', 'reports', 'settings'],
 };
 
 export const ROLE_DEFAULT_TAB = {
@@ -40,9 +40,10 @@ const ALL_MENU_ITEMS = [
   { id: 'maintenance', label: 'Maintenance',      icon: Wrench },
   { id: 'expenses',    label: 'Fuel & Expenses',  icon: Banknote },
   { id: 'reports',     label: 'Analytics',        icon: BarChart3 },
+  { id: 'settings',    label: 'Settings',         icon: Settings },
 ];
 
-export const Sidebar = ({ currentTab, setTab }) => {
+export const Sidebar = ({ currentTab, setTab, theme, toggleTheme }) => {
   const { user, logout } = useAuth();
 
   const allowedTabs = ROLE_PERMISSIONS[user?.role] || ['dashboard'];
@@ -60,22 +61,26 @@ export const Sidebar = ({ currentTab, setTab }) => {
   const initials   = user?.name ? user.name.split(' ').map(n => n[0]).join('').toUpperCase() : '?';
 
   return (
-    <aside className="w-64 border-r border-slate-800 bg-[#0e111a] flex flex-col h-screen sticky top-0 shrink-0 z-20">
+    <aside className="w-64 border-r theme-bg-sidebar flex flex-col h-screen sticky top-0 shrink-0 z-20">
       
       {/* Brand Header */}
-      <div className="p-6 flex items-center gap-3 border-b border-slate-800/50">
-        <i className="fa-solid fa-truck-fast text-[#92400e] text-lg" />
-        <span className="text-lg font-bold text-white">TransitOps</span>
+      <div className="p-6 flex items-center gap-3 border-b theme-border">
+        <div className="w-6 h-6 bg-[#92400e]/20 border border-[#f59e0b] rounded-md flex flex-wrap p-1 gap-0.5 shadow-inner backdrop-blur-sm shrink-0">
+          {[...Array(16)].map((_, i) => (
+            <div key={i} className="w-0.5 h-0.5 bg-[#f59e0b] rounded-sm opacity-90"></div>
+          ))}
+        </div>
+        <span className="text-lg font-bold theme-text-main">TransitOps</span>
       </div>
 
       {/* User badge */}
-      <div className="px-4 py-4 border-b border-slate-800/30">
+      <div className="px-4 py-4 border-b theme-border">
         <div className="flex items-center gap-3">
           <div className="w-8 h-8 rounded-full bg-[#92400e]/80 flex items-center justify-center font-extrabold text-white text-xs select-none shrink-0">
             {initials}
           </div>
           <div className="min-w-0">
-            <div className="text-xs font-extrabold text-white truncate">{user?.name}</div>
+            <div className="text-xs font-extrabold theme-text-main truncate">{user?.name}</div>
             <span className={`inline-block text-[9px] font-extrabold uppercase tracking-wider px-2 py-0.5 rounded border mt-0.5 ${roleColor}`}>
               {user?.role}
             </span>
@@ -106,15 +111,34 @@ export const Sidebar = ({ currentTab, setTab }) => {
         })}
       </ul>
 
+      {/* Theme Toggler */}
+      <div className="px-4 pb-2">
+        <button
+          onClick={toggleTheme}
+          className="w-full flex items-center justify-between px-4 py-2.5 rounded-xl text-xs font-bold border theme-border hover:bg-[var(--bg-hover)] text-slate-400 hover:text-slate-200 transition-all cursor-pointer"
+        >
+          <span className="capitalize">{theme === 'dark' ? 'Light Mode' : 'Dark Mode'}</span>
+          {theme === 'dark' ? (
+            <svg className="w-4 h-4 text-amber-500" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2">
+              <path strokeLinecap="round" strokeLinejoin="round" d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364-6.364l-.707.707M6.343 17.657l-.707.707m0-12.728l.707.707m12.728 12.728l.707-.707M12 8a4 4 0 100 8 4 4 0 000-8z" />
+            </svg>
+          ) : (
+            <svg className="w-4 h-4 text-indigo-500" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2">
+              <path strokeLinecap="round" strokeLinejoin="round" d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z" />
+            </svg>
+          )}
+        </button>
+      </div>
+
       {/* Role access info label */}
       <div className="px-4 pb-2">
-        <div className="text-[9px] font-bold text-slate-600 uppercase tracking-widest text-center px-2">
+        <div className="text-[9px] font-bold text-slate-500 uppercase tracking-widest text-center px-2">
           Access scoped to role
         </div>
       </div>
 
       {/* Logout */}
-      <div className="p-4 border-t border-slate-800/50">
+      <div className="p-4 border-t theme-border">
         <button
           onClick={logout}
           className="w-full flex items-center justify-center gap-2 py-2.5 rounded-xl text-xs font-semibold bg-red-950/20 hover:bg-red-900/40 text-red-400 border border-red-900/30 hover:border-red-800/50 transition-all cursor-pointer"
