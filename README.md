@@ -2,57 +2,57 @@
 
 > **Odoo Hackathon Submission** | Team TransitOps
 
-A full-stack fleet management platform designed to streamline transport operations — from vehicle dispatch and driver management to expense tracking and analytics — all in a sleek black & orange command-centre UI.
+A full-stack fleet management platform designed to streamline transport operations — from vehicle dispatch and driver management to expense tracking and analytics — all in a sleek command-centre UI supporting both **Dark & Light Modes** system-wide.
 
 ---
 
 ## ✨ Features
 
 ### 🏠 Dashboard
-- **7 live KPI cards** — Active Vehicles, Available, In Maintenance (orange alert), Active Trips, Pending Trips, Drivers on Duty, Fleet Utilisation %
-- **Recent Trips table** with colour-coded status badges (On Trip / Completed / Draft / Dispatched)
-- **Vehicle Status horizontal bars** — Available, On Trip, In Shop, Retired
-- Filter panel — Vehicle Type, Status, Region
+- **7 Live KPI Cards** — Active Vehicles, Available Vehicles, Vehicles in Maintenance, Active Trips, Pending Trips, Drivers on Duty, Fleet Utilisation % (all dynamically calculated from active DB assets).
+- **Recent Trips Table** with dynamic filtering by **Vehicle Type**, **Trip Status**, and **Depot Region**. Displays resolved driver/vehicle registration names directly from database joins.
+- **Vehicle Status horizontal bars** — Available, On Trip, In Shop, Retired.
+
+### 🔐 Authentication & Scope Matrix
+- Desert highway live looping video background (`TransitOps.mp4` muted/autoplay) on **Login** and **Sign-Up** pages.
+- Sidebar brand icon featuring the 4x4 grid matching the authentication brand identity.
+- Strict **Role-Based Access Control (RBAC)** enforced dynamically across routes and action permissions:
+  - 👤 **Fleet Manager**: Dashboard, Fleet (Vehicles), Analytics, Settings. *Write permissions strictly limited to Vehicles.*
+  - 👤 **Driver (Dispatcher)**: Dashboard, Trips, Settings. *Write permissions strictly limited to Trips.*
+  - 👤 **Safety Officer**: Dashboard, Drivers, Settings. *Write permissions strictly limited to Drivers & Expiry Email Reminders.*
+  - 👤 **Financial Analyst**: Dashboard, Fuel & Expenses, Maintenance, Analytics, Settings. *Write permissions strictly limited to Fuel, general Expenses, and Workshop Maintenance logs.*
 
 ### 🚗 Fleet (Vehicles)
-- Full vehicle CRUD — Register, Edit, Retire
-- Filter by type (Truck / Van / Semi), status, and region
-- Operational metrics per vehicle (total trips, revenue, cost)
-- Role-based access: Only **Fleet Managers** can add/edit/delete
+- Full vehicle CRUD — Register, Edit, Retire.
+- **Document Vault**: Upload, catalog, and manage vehicle-specific compliance documents.
+- Operational metrics per vehicle (total completed trips, total distance, revenue, operational cost, and ROI).
 
-### 👤 Drivers
-- Driver profile management with license tracking
-- Safety score system (0–100)
-- License expiry alerts with simulated email reminders
-- Status tracking: Available / On Trip / Off Duty / Suspended
+### 👤 Drivers & Compliance
+- Driver compliance profiles with license details and license type filter.
+- **Safety Score Indicator (0–100)** mapping driver safety rating.
+- **License Renewal Alerts**: Safety Officers can trigger renewing email reminders to drivers with expiring licenses.
+- **Email Notification Logs Panel**: Displays a historical log tracking sent emails, date delivered, and subject headers.
 
-### 🗺️ Trips
-- Full trip lifecycle: **Draft → Dispatched → Completed / Cancelled**
-- Business rule validation:
-  - Vehicle must be `Available` to dispatch
-  - Driver must be `Available` to assign
-  - Cargo weight cannot exceed vehicle `max_load_capacity`
-  - Final odometer must exceed current vehicle odometer
-- Fuel cost logging on trip completion
+### 🗺️ Trips & Dispatch Lifecycle
+- **Live Stepper**: Track trip lifecycle progress dynamically (**Draft ➔ Dispatched ➔ Completed or Cancelled**) from selected Live Board cards.
+- **Business Rule Checks**:
+  - Assigned vehicle must be `Available`.
+  - Assigned driver must be `Available` (cannot be suspended or on-trip).
+  - Cargo weight cannot exceed the vehicle's `max_load_capacity`.
+  - Final odometer cannot be less than vehicle starting odometer.
+- **Save as Draft** option: Allows dispatchers to save a draft shipment card and dispatch it later from the Live Board action triggers.
 
-### 🔧 Maintenance
-- Log vehicles into the workshop (`In Shop` status auto-set)
-- Close maintenance logs with cost tracking
+### 🔧 Maintenance & Workshop
+- Log vehicles into the workshop (`In Shop` status auto-set).
+- Confirm, close, and release logs with actual repair cost tracking mapped in **Indian Rupees (₹)**.
 
 ### 💰 Fuel & Expenses
-- Fuel log (litres + cost per fill)
-- General expense tracking (toll, permits, repairs, etc.)
+- Track fuel purchases (liters filled, total cost) and general operating expenses (tolls, parts, repairs).
+- Summary cards tracking Total Spend, Fuel Cost, and Other Costs.
 
 ### 📊 Analytics / Reports
-- Fleet financial summary (revenue vs. cost per vehicle)
-- Driver safety score leaderboard
-- Fuel efficiency metrics
-- PDF report export
-
-### 🔐 Authentication
-- JWT-based login with role-based access control
-- 4 Roles: **Fleet Manager**, **Driver**, **Safety Officer**, **Financial Analyst**
-- Desert highway live video background on login screen
+- SVG dynamic monthly revenue charts and leaderboard tracking the costliest vehicles.
+- **CSV Data Export** & **PDF Report Document Builder** with custom formatting supporting Indian Rupee currency indicators.
 
 ---
 
@@ -60,7 +60,7 @@ A full-stack fleet management platform designed to streamline transport operatio
 
 | Layer | Technology |
 |---|---|
-| **Frontend** | React 18, Vite 5, Tailwind CSS, Chart.js, Lucide Icons, Font Awesome |
+| **Frontend** | React 18, Vite 5, Tailwind CSS, Lucide Icons, jsPDF, html2canvas |
 | **Backend** | Node.js, Express.js, JWT (jsonwebtoken), bcryptjs |
 | **Database** | MySQL 8 (mysql2 driver) |
 | **Dev Tools** | Nodemon, Mocha, Supertest |
@@ -70,101 +70,57 @@ A full-stack fleet management platform designed to streamline transport operatio
 ## 📁 Project Structure
 
 ```
-Projext X/
+Odoo Transport ERP/
 ├── Front End/                   # React + Vite frontend
 │   ├── src/
 │   │   ├── components/
-│   │   │   ├── Login.jsx        # Login/logout page (desert video bg)
-│   │   │   └── Sidebar.jsx      # Navigation sidebar (black/orange)
+│   │   │   ├── Login.jsx        # Login page (Desert video bg, 4x4 brand logo)
+│   │   │   ├── Register.jsx     # Sign-up page (aligned style with Login)
+│   │   │   └── Sidebar.jsx      # Navigation sidebar (Light/Dark mode switcher)
 │   │   ├── views/
-│   │   │   ├── Dashboard.jsx    # Main KPI dashboard
-│   │   │   ├── Vehicles.jsx     # Fleet registry
-│   │   │   ├── Drivers.jsx      # Driver profiles
-│   │   │   ├── Trips.jsx        # Trip management
-│   │   │   ├── Maintenance.jsx  # Workshop logs
-│   │   │   ├── Expenses.jsx     # Fuel & expenses
-│   │   │   └── Reports.jsx      # Analytics & PDF export
+│   │   │   ├── Dashboard.jsx    # Real-time metrics and filtered trips list
+│   │   │   ├── Vehicles.jsx     # Fleet registry & Document Vault
+│   │   │   ├── Drivers.jsx      # Driver compliance & Email Renewal Logs
+│   │   │   ├── Trips.jsx        # Dispatch creation, save-drafts & lifecycle stepper
+│   │   │   ├── Maintenance.jsx  # Workshop entries & vehicle releases
+│   │   │   ├── Expenses.jsx     # Fuel fill-ups & general expense cards
+│   │   │   └── Reports.jsx      # SVG visualizations, CSV & PDF exports
 │   │   ├── services/
-│   │   │   └── store.js         # API adapter (TransitOpsDB class)
+│   │   │   └── store.js         # API integration class mapping DB fields
 │   │   ├── context/
-│   │   │   └── AuthContext.jsx  # Auth state & JWT management
-│   │   ├── App.jsx
-│   │   └── main.jsx
+│   │   │   └── AuthContext.jsx  # Token validation & session manager
+│   │   ├── App.jsx              # Core theme wrapper & routing guards
+│   │   └── index.css            # Stylesheet overrides for global Dark/Light states
 │   ├── index.html
-│   ├── vite.config.js           # Proxies /api → localhost:3000
 │   └── package.json
 │
 ├── Backend/                     # Express.js REST API
 │   ├── src/
-│   │   ├── app.js               # Server entry point (PORT 3000)
+│   │   ├── app.js               # Entry point (Port 3000)
 │   │   ├── config/
 │   │   │   └── database.js      # MySQL connection pool
-│   │   ├── controllers/         # Request handlers
-│   │   ├── models/              # mysql2 query models
-│   │   ├── routes/              # Express routers
-│   │   ├── middlewares/
-│   │   │   ├── auth.middleware.js   # JWT verification
-│   │   │   └── error.middleware.js
+│   │   ├── controllers/         # Handlers (RBAC constraints)
+│   │   ├── models/              # Active record database queries
+│   │   ├── routes/              # Express API endpoints
+│   │   ├── middlewares/         # JWT verification & Error handlers
 │   │   └── utils/
-│   │       ├── db-init.js       # Auto-creates all 7 DB tables
-│   │       └── seed.js          # Seeds demo data
+│   │       ├── db-init.js       # Auto-initialization script for DB schemas
+│   │       └── seed.js          # Demo seed entries helper
 │   ├── tests/
 │   │   └── business-rules.test.js
 │   └── package.json
-│
-└── README.md
 ```
 
 ---
 
-## 🗄️ Database Schema
+## 🚀 How to Run the Application
 
-**Database name:** `transitops_db`  
-**Default credentials:** `root` / `root` on `localhost:3306`
+### 1. Database Setup
+Make sure you have a MySQL server running on **`localhost:3306`**.
+Create a database named `transitops_db` (or let the auto-initializer handle it on start).
 
-| Table | Key Columns |
-|---|---|
-| `users` | id, name, email, password_hash, role |
-| `vehicles` | id, registration_number, name, type, max_load_capacity, odometer, acquisition_cost, status, region |
-| `drivers` | id, name, license_number, license_category, license_expiry_date, contact_number, safety_score, status |
-| `trips` | id, source, destination, vehicle_id, driver_id, cargo_weight, planned_distance, revenue, status, final_odometer, fuel_consumed |
-| `maintenance_logs` | id, vehicle_id, description, cost, start_date, end_date, status |
-| `fuel_logs` | id, vehicle_id, liters, cost, date |
-| `expenses` | id, vehicle_id, trip_id, type, amount, date, description |
-
----
-
-## 🚀 Getting Started
-
-### Prerequisites
-
-- [Node.js](https://nodejs.org/) v18+
-- [MySQL](https://dev.mysql.com/downloads/mysql/) v8+ (or XAMPP / WAMP)
-- npm v9+
-
----
-
-### 1. Clone the Repository
-
-```bash
-git clone https://github.com/AbhishekWadile/Odoo-Hackthon---TransitOps-Smart-Transport-Operations-Platform.git
-cd Odoo-Hackthon---TransitOps-Smart-Transport-Operations-Platform
-```
-
----
-
-### 2. Start MySQL
-
-Make sure MySQL is running on `localhost:3306`.
-
-> **Using XAMPP?** Open XAMPP Control Panel → Click **Start** next to MySQL.
-
----
-
-### 3. Configure Backend Environment
-
-Create a `.env` file inside the `Backend/` folder:
-
+### 2. Configure Backend `.env`
+Create a `.env` file inside the `Backend/` folder with the following parameters:
 ```env
 PORT=3000
 DB_HOST=localhost
@@ -175,167 +131,56 @@ DB_PORT=3306
 JWT_SECRET=your_super_secret_jwt_key_here
 ```
 
----
-
-### 4. Install & Run the Backend
-
+### 3. Install & Start the Backend Server
+Run these commands in your terminal to install dependencies, auto-create database tables, and start the development server:
 ```bash
+# Navigate to Backend folder
 cd Backend
+
+# Install dependencies
 npm install
+
+# Seed demo data (creates initial vehicles, drivers, trips, and users)
+npm run seed-db
+
+# Run API server (served on port 3000 with nodemon)
 npm run dev
 ```
 
-On first run, the server **automatically creates all database tables** via `db-init.js`.
-
-```
-=================================================
-TransitOps API Server running on port 3000
-=================================================
-```
-
-> **Seed demo data** (optional but recommended):
-> ```bash
-> npm run seed-db
-> ```
-
----
-
-### 5. Install & Run the Frontend
-
-Open a **new terminal**:
-
+### 4. Install & Start the Frontend Server
+Open a **new terminal window** and run these commands to launch the Vite development server:
 ```bash
+# Navigate to Front End folder
 cd "Front End"
+
+# Install dependencies
 npm install
+
+# Run Vite dev server (served on http://localhost:5173)
 npm run dev
 ```
-
-Open your browser at **[http://localhost:5173](http://localhost:5173)**
 
 ---
 
 ## 🔑 Demo Login Credentials
 
-After running `npm run seed-db`:
+The `npm run seed-db` command populates the database with the following demo users (all share the password `password`):
 
-| Role | Email | Password |
-|---|---|---|
-| **Fleet Manager** | manager@transitops.com | password |
-| **Driver** | driver@transitops.com | password |
-| **Safety Officer** | safety@transitops.com | password |
-| **Financial Analyst** | finance@transitops.com | password |
-
----
-
-## 🔌 API Reference
-
-All endpoints are prefixed with `/api`. Protected endpoints require:
-```
-Authorization: Bearer <JWT_TOKEN>
-```
-
-### Auth
-| Method | Endpoint | Description |
-|---|---|---|
-| POST | `/api/auth/login` | Login, returns JWT token |
-| POST | `/api/auth/register` | Register new user |
-
-### Vehicles
-| Method | Endpoint | Access |
-|---|---|---|
-| GET | `/api/vehicles` | All roles |
-| GET | `/api/vehicles/:id` | All roles |
-| POST | `/api/vehicles` | Fleet Manager only |
-| PUT | `/api/vehicles/:id` | Fleet Manager only |
-| DELETE | `/api/vehicles/:id` | Fleet Manager only |
-
-### Drivers
-| Method | Endpoint | Access |
-|---|---|---|
-| GET | `/api/drivers` | All roles |
-| POST | `/api/drivers` | Fleet Manager only |
-| PUT | `/api/drivers/:id` | Fleet Manager only |
-
-### Trips
-| Method | Endpoint | Access |
-|---|---|---|
-| GET | `/api/trips` | All roles |
-| POST | `/api/trips` | Fleet Manager, Driver |
-| POST | `/api/trips/:id/dispatch` | Fleet Manager, Driver |
-| POST | `/api/trips/:id/complete` | Fleet Manager, Driver |
-| POST | `/api/trips/:id/cancel` | Fleet Manager, Driver |
-
-### Maintenance
-| Method | Endpoint | Access |
-|---|---|---|
-| GET | `/api/maintenance` | All roles |
-| POST | `/api/maintenance` | Fleet Manager only |
-| POST | `/api/maintenance/:id/close` | Fleet Manager only |
-
-### Expenses
-| Method | Endpoint | Description |
-|---|---|---|
-| GET | `/api/expenses/fuel` | Get fuel logs |
-| POST | `/api/expenses/fuel` | Log fuel fill-up |
-| GET | `/api/expenses/other` | Get general expenses |
-| POST | `/api/expenses/other` | Log an expense |
-
-### Reports
-| Method | Endpoint | Description |
-|---|---|---|
-| GET | `/api/reports/dashboard` | KPI summary |
-| GET | `/api/reports/analytics` | Charts data |
+| Role | Username | Email | Password |
+|---|---|---|---|
+| **Fleet Manager** | Fleet Manager Admin | `manager@transitops.com` | `password` |
+| **Driver (Dispatcher)** | Akshay Kumar | `driver@transitops.com` | `password` |
+| **Safety Officer** | Safety Lead | `safety@transitops.com` | `password` |
+| **Financial Analyst** | Financial Analyst Admin | `finance@transitops.com` | `password` |
 
 ---
 
-## 🧪 Running Tests
+## 🎨 Global Design Tokens
 
-```bash
-cd Backend
-npm test
-```
-
-Tests cover business rule validations:
-- Cargo weight vs vehicle load capacity
-- Odometer increment validation on trip completion
-- Duplicate registration number prevention
-- Status transition rules
-
----
-
-## 🎨 Design System
-
-| Token | Value | Usage |
+| Property | Dark Mode Value | Light Mode Value |
 |---|---|---|
-| Background | `#111111` | Page & sidebar |
-| Card | `#1a1a1a` | Cards & panels |
-| Border | `#2a2a2a` | Card borders |
-| **Orange** | `#f97316` | Active nav, highlights, CTAs |
-| White | `#ffffff` | Primary text |
-| Grey | `#888888` | Secondary text, labels |
-| Green | `#22c55e` | Available / Completed |
-| Blue | `#3b82f6` | On Trip / Dispatched |
-| Amber | `#f59e0b` | In Shop / Warning |
-| Red | `#ef4444` | Retired / Error |
-
----
-
-## 👥 Team
-
-| Name | Role |
-|---|---|
-| Abhishek Wadile | Backend & Database Architecture |
-| Vinit Babar | Frontend & UI/UX Development |
-
----
-
-## 📄 License
-
-Built for the **Odoo Hackathon**. Open-source for educational purposes.
-
----
-
-<div align="center">
-  <strong>Built with ❤️ for the Odoo Hackathon</strong><br/>
-  <em>TransitOps — Making Fleet Management Smarter</em>
-</div>
+| **Main Background** | `#0c0f17` (Deep Slate) | `#f8fafc` (Soft slate) |
+| **Card / Panel** | `#141824` | `#ffffff` (White Card) |
+| **Orange Accent** | `#92400e` / `#f59e0b` | `#92400e` / `#f59e0b` |
+| **Border color** | `#1e293b` | `#e2e8f0` |
+| **Currency Indicator** | `₹` (Indian Rupees) | `₹` (Indian Rupees) |
