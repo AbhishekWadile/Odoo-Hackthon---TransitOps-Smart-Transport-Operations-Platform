@@ -5,7 +5,7 @@ const { authenticate, authorize } = require('../middlewares/auth.middleware');
 const router = express.Router();
 
 router.get('/', authenticate, MaintenanceController.getAllLogs);
-router.post('/', authenticate, authorize(['Fleet Manager']), MaintenanceController.createLog);
-router.post('/:id/close', authenticate, authorize(['Fleet Manager']), MaintenanceController.closeLog);
+router.post('/', authenticate, authorize(['Financial Analyst']), MaintenanceController.createLog);
+router.post('/:id/close', authenticate, authorize(['Financial Analyst']), MaintenanceController.closeLog);
 
 module.exports = router;

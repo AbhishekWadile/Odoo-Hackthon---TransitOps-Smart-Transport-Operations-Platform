@@ -189,54 +189,60 @@ export const Vehicles = () => {
   };
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-6 text-left">
       
       {/* Controls Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         
         {/* Search & Filters */}
         <div className="flex flex-wrap items-center gap-3">
+          
+          <div className="relative">
+            <select
+              value={filterType}
+              onChange={(e) => setFilterType(e.target.value)}
+              className="px-4 py-2.5 bg-[#141824] border border-slate-800 rounded-xl text-xs text-white outline-none cursor-pointer pr-8 appearance-none font-bold min-w-[140px]"
+            >
+              <option value="">Type: All</option>
+              <option value="Heavy Truck">Heavy Truck</option>
+              <option value="Cargo Van">Cargo Van</option>
+              <option value="Sedan">Sedan</option>
+              <option value="SUV">SUV</option>
+            </select>
+          </div>
+
+          <div className="relative">
+            <select
+              value={filterStatus}
+              onChange={(e) => setFilterStatus(e.target.value)}
+              className="px-4 py-2.5 bg-[#141824] border border-slate-800 rounded-xl text-xs text-white outline-none cursor-pointer pr-8 appearance-none font-bold min-w-[140px]"
+            >
+              <option value="">Status: All</option>
+              <option value="Available">Available</option>
+              <option value="On Trip">On Trip</option>
+              <option value="In Shop">In Shop</option>
+              <option value="Retired">Retired</option>
+            </select>
+          </div>
+
           <div className="relative min-w-[240px]">
             <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-500" />
             <input 
               type="text" 
-              placeholder="Search Registration No, Name..."
+              placeholder="Search reg. no..."
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              className="w-full pl-10 pr-4 py-2.5 bg-slate-100 dark:bg-[#1e2942]/40 border border-slate-200 dark:border-white/5 rounded-xl text-slate-800 dark:text-white text-xs placeholder:text-slate-500 focus:border-blue-500 outline-none transition-all"
+              className="w-full pl-10 pr-4 py-2.5 bg-[#141824] border border-slate-800 rounded-xl text-xs text-white placeholder-slate-500 focus:outline-none focus:border-[#92400e] transition-all font-bold"
             />
           </div>
 
-          <select
-            value={filterType}
-            onChange={(e) => setFilterType(e.target.value)}
-            className="px-4 py-2.5 bg-slate-100 dark:bg-[#1e2942]/40 border border-slate-200 dark:border-white/5 rounded-xl text-xs text-slate-600 dark:text-slate-300 focus:border-blue-500 outline-none transition-all cursor-pointer font-medium"
-          >
-            <option value="">All Types</option>
-            <option value="Heavy Truck">Heavy Truck</option>
-            <option value="Cargo Van">Cargo Van</option>
-            <option value="Sedan">Sedan</option>
-            <option value="SUV">SUV</option>
-          </select>
-
-          <select
-            value={filterStatus}
-            onChange={(e) => setFilterStatus(e.target.value)}
-            className="px-4 py-2.5 bg-slate-100 dark:bg-[#1e2942]/40 border border-slate-200 dark:border-white/5 rounded-xl text-xs text-slate-600 dark:text-slate-300 focus:border-blue-500 outline-none transition-all cursor-pointer font-medium"
-          >
-            <option value="">All Statuses</option>
-            <option value="Available">Available</option>
-            <option value="On Trip">On Trip</option>
-            <option value="In Shop">In Shop</option>
-            <option value="Retired">Retired</option>
-          </select>
         </div>
 
         {/* Action Button */}
         {isManager && (
           <button
             onClick={() => handleOpenModal()}
-            className="flex items-center gap-2 px-4 py-2.5 bg-gradient-to-r from-blue-500 to-purple-600 hover:from-blue-600 hover:to-purple-700 text-white font-semibold text-xs rounded-xl shadow-md transition-all cursor-pointer"
+            className="flex items-center gap-2 px-4 py-2.5 bg-[#92400e] hover:bg-[#78350f] text-white font-bold text-xs rounded-xl shadow-lg transition-all cursor-pointer shrink-0"
           >
             <Plus className="w-4 h-4" />
             Add Vehicle
@@ -245,46 +251,46 @@ export const Vehicles = () => {
       </div>
 
       {/* Grid Table */}
-      <div className="bg-white dark:bg-[#1e2942]/40 border border-slate-200 dark:border-white/5 rounded-2xl overflow-hidden shadow-lg">
+      <div className="bg-[#141824]/40 border border-slate-800 rounded-2xl overflow-hidden shadow-2xl">
         <div className="overflow-x-auto w-full">
           <table className="w-full text-left border-collapse">
             <thead>
-              <tr className="bg-slate-100 dark:bg-slate-900/30 text-slate-500 dark:text-slate-400 text-xxs font-bold uppercase tracking-wider border-b border-slate-200 dark:border-white/5">
-                <th className="px-6 py-4 cursor-pointer hover:text-blue-500" onClick={() => handleSort('regNo')}>Reg Number {renderSortIndicator('regNo')}</th>
-                <th className="px-6 py-4 cursor-pointer hover:text-blue-500" onClick={() => handleSort('name')}>Model / Name {renderSortIndicator('name')}</th>
-                <th className="px-6 py-4 cursor-pointer hover:text-blue-500" onClick={() => handleSort('type')}>Type {renderSortIndicator('type')}</th>
-                <th className="px-6 py-4 cursor-pointer hover:text-blue-500 text-right" onClick={() => handleSort('maxLoad')}>Max Capacity {renderSortIndicator('maxLoad')}</th>
-                <th className="px-6 py-4 cursor-pointer hover:text-blue-500 text-right" onClick={() => handleSort('odometer')}>Odometer {renderSortIndicator('odometer')}</th>
-                <th className="px-6 py-4 cursor-pointer hover:text-blue-500 text-right" onClick={() => handleSort('acquisitionCost')}>Acquisition Cost {renderSortIndicator('acquisitionCost')}</th>
-                <th className="px-6 py-4 cursor-pointer hover:text-blue-500" onClick={() => handleSort('status')}>Status {renderSortIndicator('status')}</th>
-                <th className="px-6 py-4 text-right">Actions</th>
+              <tr className="border-b border-slate-800 text-slate-500 text-[10px] font-bold uppercase tracking-wider">
+                <th className="px-6 py-4 cursor-pointer hover:text-white" onClick={() => handleSort('regNo')}>Reg. No. (Unique) {renderSortIndicator('regNo')}</th>
+                <th className="px-6 py-4 cursor-pointer hover:text-white" onClick={() => handleSort('name')}>Name/Model {renderSortIndicator('name')}</th>
+                <th className="px-6 py-4 cursor-pointer hover:text-white" onClick={() => handleSort('type')}>Type {renderSortIndicator('type')}</th>
+                <th className="px-6 py-4 cursor-pointer hover:text-white text-right" onClick={() => handleSort('maxLoad')}>Capacity {renderSortIndicator('maxLoad')}</th>
+                <th className="px-6 py-4 cursor-pointer hover:text-white text-right" onClick={() => handleSort('odometer')}>Odometer {renderSortIndicator('odometer')}</th>
+                <th className="px-6 py-4 cursor-pointer hover:text-white text-right" onClick={() => handleSort('acquisitionCost')}>Acq. Cost {renderSortIndicator('acquisitionCost')}</th>
+                <th className="px-6 py-4 cursor-pointer hover:text-white" onClick={() => handleSort('status')}>Status {renderSortIndicator('status')}</th>
+                <th className="px-6 py-4 text-right pr-6">Actions</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-slate-200 dark:divide-white/5 text-sm text-slate-700 dark:text-slate-200">
+            <tbody className="divide-y divide-slate-900/60 text-xs font-bold text-slate-350">
               {sortedVehicles.map(v => (
-                <tr key={v.regNo} className="hover:bg-slate-50 dark:hover:bg-white/[0.01]">
-                  <td className="px-6 py-4 font-bold">{v.regNo}</td>
-                  <td className="px-6 py-4">{v.name}</td>
-                  <td className="px-6 py-4 text-slate-500 dark:text-slate-400">{v.type}</td>
-                  <td className="px-6 py-4 text-slate-500 dark:text-slate-400 text-right">{v.maxLoad.toLocaleString()} kg</td>
-                  <td className="px-6 py-4 text-slate-500 dark:text-slate-400 text-right">{v.odometer.toLocaleString()} km</td>
-                  <td className="px-6 py-4 text-slate-500 dark:text-slate-400 text-right">${v.acquisitionCost.toLocaleString()}</td>
+                <tr key={v.regNo} className="hover:bg-slate-900/10 transition-all">
+                  <td className="px-6 py-4 text-white font-extrabold">{v.regNo}</td>
+                  <td className="px-6 py-4 text-slate-300">{v.name}</td>
+                  <td className="px-6 py-4 text-slate-400">{v.type}</td>
+                  <td className="px-6 py-4 text-right text-slate-300">{v.maxLoad.toLocaleString()} kg</td>
+                  <td className="px-6 py-4 text-right text-slate-300">{v.odometer.toLocaleString()}</td>
+                  <td className="px-6 py-4 text-right text-slate-300">₹{v.acquisitionCost.toLocaleString()}</td>
                   <td className="px-6 py-4">
-                    <span className={`px-2.5 py-1 text-[10px] font-bold uppercase tracking-wide rounded-full ${
-                      v.status === 'Available' ? 'bg-emerald-500/10 text-emerald-400' :
-                      v.status === 'On Trip' ? 'bg-blue-500/10 text-blue-400' :
-                      v.status === 'In Shop' ? 'bg-amber-500/10 text-amber-400' :
-                      'bg-slate-500/10 text-slate-500 dark:text-slate-400'
+                    <span className={`px-2.5 py-1 text-[10px] font-extrabold uppercase tracking-wider rounded-lg inline-block text-center min-w-[90px] ${
+                      v.status === 'Available' ? 'bg-emerald-950/30 text-emerald-400 border border-emerald-500/20' :
+                      v.status === 'On Trip' ? 'bg-blue-950/30 text-blue-400 border border-blue-500/20' :
+                      v.status === 'In Shop' ? 'bg-amber-950/30 text-amber-500 border border-amber-500/20' :
+                      'bg-red-950/30 text-red-400 border border-red-500/20'
                     }`}>
                       {v.status}
                     </span>
                   </td>
-                  <td className="px-6 py-4 text-right">
+                  <td className="px-6 py-3 text-right pr-6">
                     <div className="flex items-center justify-end gap-1.5">
                       <button
                         onClick={() => handleOpenDocs(v)}
-                        className="p-1.5 bg-blue-500/10 hover:bg-blue-500 hover:text-white text-blue-500 rounded-lg transition-all cursor-pointer"
-                        title="Documents Drawer"
+                        className="p-1.5 bg-blue-500/10 hover:bg-blue-500/20 hover:text-white text-blue-400 rounded-lg transition-all cursor-pointer border border-blue-500/20"
+                        title="Document Vault"
                       >
                         <FolderOpen className="w-3.5 h-3.5" />
                       </button>
@@ -292,21 +298,21 @@ export const Vehicles = () => {
                         <>
                           <button
                             onClick={() => handleOpenModal(v)}
-                            className="p-1.5 bg-slate-200 dark:bg-slate-800 hover:bg-slate-300 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 rounded-lg transition-all cursor-pointer"
+                            className="p-1.5 bg-slate-800 hover:bg-slate-700 text-slate-300 rounded-lg transition-all cursor-pointer border border-slate-700"
                             title="Edit Asset"
                           >
                             <Edit2 className="w-3.5 h-3.5" />
                           </button>
                           <button
                             onClick={() => handleDelete(v.regNo)}
-                            className="p-1.5 bg-red-500/10 hover:bg-red-500 hover:text-white text-red-400 rounded-lg transition-all cursor-pointer"
+                            className="p-1.5 bg-red-950/30 hover:bg-red-900/40 text-red-400 rounded-lg transition-all cursor-pointer border border-red-900/30"
                             title="Delete Asset"
                           >
                             <Trash2 className="w-3.5 h-3.5" />
                           </button>
                         </>
                       ) : (
-                        <span className="text-slate-500 text-xs">Locked</span>
+                        <span className="text-slate-500 text-[10px] uppercase font-bold">Read-Only</span>
                       )}
                     </div>
                   </td>
@@ -314,14 +320,19 @@ export const Vehicles = () => {
               ))}
               {sortedVehicles.length === 0 && (
                 <tr>
-                  <td colSpan="8" className="px-6 py-8 text-center text-slate-500 text-xs">
-                    No vehicles found matching search filters.
+                  <td colSpan="8" className="px-6 py-8 text-center text-slate-500 font-medium">
+                    No matching vehicles found.
                   </td>
                 </tr>
               )}
             </tbody>
           </table>
         </div>
+      </div>
+
+      {/* Rules banner at bottom */}
+      <div className="text-[10px] font-bold text-amber-500/80 px-2 tracking-wide uppercase">
+        Rule: Registration No. must be unique • Retired/In Shop vehicles are hidden from Trip Dispatcher
       </div>
 
       {/* 1. DOCUMENT VAULT MODAL */}
@@ -389,7 +400,7 @@ export const Vehicles = () => {
                     <button 
                       type="submit"
                       disabled={uploadProgress !== null}
-                      className="px-4 py-2 bg-blue-500 hover:bg-blue-600 text-white font-semibold text-xs rounded-lg transition-all flex items-center justify-center gap-1.5 shrink-0 cursor-pointer disabled:opacity-50"
+                      className="px-4 py-2 bg-[#92400e] hover:bg-[#78350f] text-white font-bold text-xs rounded-lg transition-all flex items-center justify-center gap-1.5 shrink-0 cursor-pointer disabled:opacity-50"
                     >
                       <Upload className="w-3.5 h-3.5" />
                       {uploadProgress !== null ? 'Uploading...' : 'Upload File'}
@@ -564,7 +575,7 @@ export const Vehicles = () => {
                 </div>
 
                 <div>
-                  <label className="block text-xs text-slate-500 dark:text-slate-400 mb-1 font-medium">Acquisition Cost ($) *</label>
+                  <label className="block text-xs text-slate-500 dark:text-slate-400 mb-1 font-medium">Acquisition Cost (₹) *</label>
                   <input 
                     type="number" 
                     required
@@ -596,13 +607,13 @@ export const Vehicles = () => {
                 <button
                   type="button"
                   onClick={() => setIsOpen(false)}
-                  className="px-4 py-2 bg-slate-200 dark:bg-slate-800 hover:bg-slate-300 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 font-semibold text-xs rounded-xl transition-all cursor-pointer"
+                  className="px-4 py-2 bg-slate-800 hover:bg-slate-700 text-slate-350 font-bold text-xs rounded-xl transition-all cursor-pointer"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
-                  className="px-4 py-2 bg-gradient-to-r from-blue-500 to-purple-600 hover:from-blue-600 hover:to-purple-700 text-white font-semibold text-xs rounded-xl transition-all cursor-pointer animate-pulse-subtle"
+                  className="px-4 py-2 bg-[#92400e] hover:bg-[#78350f] text-white font-bold text-xs rounded-xl transition-all cursor-pointer shadow-lg shadow-amber-900/10"
                 >
                   Save Asset
                 </button>

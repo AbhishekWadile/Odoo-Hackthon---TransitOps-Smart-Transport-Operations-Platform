@@ -105,6 +105,8 @@ class TransitOpsDB {
       destination: t.destination,
       vehicleRegNo: veh ? veh.regNo : `ID-${t.vehicle_id}`,
       driverLicenseNo: drv ? drv.licenseNo : `ID-${t.driver_id}`,
+      driverName: drv ? drv.name : '—',
+      vehicleName: veh ? veh.name : '—',
       vehicle_id: t.vehicle_id,
       driver_id: t.driver_id,
       cargoWeight: parseFloat(t.cargo_weight),
@@ -173,9 +175,9 @@ class TransitOpsDB {
   }
 
   // AUTHENTICATION
-  async login(email, password) {
+  async login(email, password, role) {
     try {
-      const data = await apiCall('/api/auth/login', 'POST', { email, password });
+      const data = await apiCall('/api/auth/login', 'POST', { email, password, role });
       
       // Save Token and Session info
       localStorage.setItem('transitops_token', data.token);
@@ -193,6 +195,16 @@ class TransitOpsDB {
       return { success: false, message: error.message };
     }
   }
+
+  async register(name, email, password, role) {
+    try {
+      await apiCall('/api/auth/register', 'POST', { name, email, password, role });
+      return { success: true };
+    } catch (error) {
+      return { success: false, message: error.message };
+    }
+  }
+
 
   logout() {
     localStorage.removeItem('transitops_token');

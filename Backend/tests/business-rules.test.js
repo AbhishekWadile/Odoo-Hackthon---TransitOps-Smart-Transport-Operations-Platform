@@ -13,7 +13,7 @@ describe('TransitOps Business Rules Integration Tests', () => {
   before(async () => {
     const res = await request(app)
       .post('/api/auth/login')
-      .send({ email: 'manager@transitops.com', password: 'password' });
+      .send({ email: 'manager@transitops.com', password: 'password', role: 'Fleet Manager' });
     
     managerToken = res.body.token;
     assert.ok(managerToken, 'Should successfully authenticate and retrieve JWT token');
