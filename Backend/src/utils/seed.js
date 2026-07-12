@@ -19,11 +19,14 @@ async function seedDatabase() {
 
     console.log("Tables truncated.");
 
+    // Adjust enum on existing table
+    await connection.query("ALTER TABLE users MODIFY COLUMN role ENUM('Fleet Manager', 'Dispatcher', 'Safety Officer', 'Financial Analyst') NOT NULL");
+
     // 1. Seed Users
     const passwordHash = await bcrypt.hash('password', 10);
     const users = [
       ['Fleet Manager', 'manager@transitops.com', passwordHash, 'Fleet Manager'],
-      ['Driver User', 'driver@transitops.com', passwordHash, 'Driver'],
+      ['Dispatcher User', 'driver@transitops.com', passwordHash, 'Dispatcher'],
       ['Safety Officer', 'safety@transitops.com', passwordHash, 'Safety Officer'],
       ['Financial Analyst', 'finance@transitops.com', passwordHash, 'Financial Analyst']
     ];

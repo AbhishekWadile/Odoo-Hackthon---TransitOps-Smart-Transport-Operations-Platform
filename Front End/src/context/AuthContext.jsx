@@ -15,8 +15,8 @@ export const AuthProvider = ({ children }) => {
     setLoading(false);
   }, []);
 
-  const login = async (email, password) => {
-    const result = await db.login(email, password);
+  const login = async (email, password, role) => {
+    const result = await db.login(email, password, role);
     if (result.success) {
       setUser(result.user);
     }

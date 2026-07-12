@@ -9,59 +9,82 @@ import {
   Banknote, 
   BarChart3, 
   LogOut,
-  Sun,
-  Moon
+  Settings
 } from 'lucide-react';
 
-export const Sidebar = ({ currentTab, setTab, theme, toggleTheme }) => {
+// ─── STRICT ROLE → TAB MAPPING ────────────────────────────────────────────────
+// Fleet Manager   : fleet assets, maintenance, vehicle lifecycle, efficiency
+// Dispatcher      : creates trips, assigns vehicles & drivers, monitors deliveries
+// Safety Officer  : driver compliance, license validity, safety scores
+// Financial Analyst: expenses, fuel consumption, maintenance costs, profitability
+// ──────────────────────────────────────────────────────────────────────────────
+export const ROLE_PERMISSIONS = {
+  'Fleet Manager':      ['dashboard', 'vehicles', 'reports'],
+  'Dispatcher':         ['dashboard', 'trips'],
+  'Safety Officer':     ['dashboard', 'drivers'],
+  'Financial Analyst':  ['dashboard', 'expenses', 'maintenance', 'reports'],
+};
+
+export const ROLE_DEFAULT_TAB = {
+  'Fleet Manager':      'vehicles',
+  'Dispatcher':         'trips',
+  'Safety Officer':     'drivers',
+  'Financial Analyst':  'expenses',
+};
+
+const ALL_MENU_ITEMS = [
+  { id: 'dashboard',   label: 'Dashboard',       icon: LayoutDashboard },
+  { id: 'vehicles',    label: 'Fleet',            icon: Truck },
+  { id: 'drivers',     label: 'Drivers',          icon: Users },
+  { id: 'trips',       label: 'Trips',            icon: Route },
+  { id: 'maintenance', label: 'Maintenance',      icon: Wrench },
+  { id: 'expenses',    label: 'Fuel & Expenses',  icon: Banknote },
+  { id: 'reports',     label: 'Analytics',        icon: BarChart3 },
+];
+
+export const Sidebar = ({ currentTab, setTab }) => {
   const { user, logout } = useAuth();
 
-  const menuItems = [
-    { id: 'dashboard', label: 'Dashboard', icon: LayoutDashboard },
-    { id: 'vehicles', label: 'Vehicles', icon: Truck },
-    { id: 'drivers', label: 'Drivers', icon: Users },
-    { id: 'trips', label: 'Trips', icon: Route },
-    { id: 'maintenance', label: 'Maintenance', icon: Wrench },
-    { id: 'expenses', label: 'Expenses', icon: Banknote },
-    { id: 'reports', label: 'Reports & Analytics', icon: BarChart3 },
-  ];
+  const allowedTabs = ROLE_PERMISSIONS[user?.role] || ['dashboard'];
+  const menuItems   = ALL_MENU_ITEMS.filter(item => allowedTabs.includes(item.id));
 
-  const handleLogout = () => {
-    logout();
+  // Role accent colors for the badge
+  const ROLE_COLORS = {
+    'Fleet Manager':     'bg-[#92400e]/20 text-[#f59e0b] border-[#92400e]/40',
+    'Dispatcher':        'bg-blue-950/30 text-blue-400 border-blue-500/30',
+    'Safety Officer':    'bg-emerald-950/30 text-emerald-400 border-emerald-500/30',
+    'Financial Analyst': 'bg-purple-950/30 text-purple-400 border-purple-500/30',
   };
 
-  const getInitials = (name) => {
-    return name ? name.split(' ').map(n => n[0]).join('').toUpperCase() : '?';
-  };
+  const roleColor  = ROLE_COLORS[user?.role] || 'bg-slate-900 text-slate-400 border-slate-700';
+  const initials   = user?.name ? user.name.split(' ').map(n => n[0]).join('').toUpperCase() : '?';
 
   return (
-    <aside className={`w-64 border-r flex flex-col h-screen sticky top-0 shrink-0 transition-colors duration-200 ${
-      theme === 'dark' ? 'bg-[#131b2e] border-white/5' : 'bg-white border-slate-200 text-slate-800'
-    }`}>
+    <aside className="w-64 border-r border-slate-800 bg-[#0e111a] flex flex-col h-screen sticky top-0 shrink-0 z-20">
       
-      {/* Brand Logo & Theme Toggle Header */}
-      <div className="p-6 flex items-center justify-between border-b border-inherit">
-        <div className="flex items-center gap-3 text-lg font-bold bg-gradient-to-r from-blue-500 to-purple-500 bg-clip-text text-transparent">
-          <i className="fa-solid fa-truck-fast text-blue-500 logo-icon"></i>
-          <span>TransitOps™</span>
+      {/* Brand Header */}
+      <div className="p-6 flex items-center gap-3 border-b border-slate-800/50">
+        <i className="fa-solid fa-truck-fast text-[#92400e] text-lg" />
+        <span className="text-lg font-bold text-white">TransitOps</span>
+      </div>
+
+      {/* User badge */}
+      <div className="px-4 py-4 border-b border-slate-800/30">
+        <div className="flex items-center gap-3">
+          <div className="w-8 h-8 rounded-full bg-[#92400e]/80 flex items-center justify-center font-extrabold text-white text-xs select-none shrink-0">
+            {initials}
+          </div>
+          <div className="min-w-0">
+            <div className="text-xs font-extrabold text-white truncate">{user?.name}</div>
+            <span className={`inline-block text-[9px] font-extrabold uppercase tracking-wider px-2 py-0.5 rounded border mt-0.5 ${roleColor}`}>
+              {user?.role}
+            </span>
+          </div>
         </div>
-        
-        {/* Sun/Moon Toggle Switch */}
-        <button
-          onClick={toggleTheme}
-          className={`p-2 rounded-xl border transition-all cursor-pointer ${
-            theme === 'dark' 
-              ? 'bg-slate-800/40 border-white/10 hover:border-amber-400 text-amber-400' 
-              : 'bg-slate-100 border-slate-200 hover:border-purple-600 text-purple-600'
-          }`}
-          title={theme === 'dark' ? 'Switch to Light Mode' : 'Switch to Dark Mode'}
-        >
-          {theme === 'dark' ? <Sun className="w-4 h-4" /> : <Moon className="w-4 h-4" />}
-        </button>
       </div>
 
       {/* Menu Links */}
-      <ul className="flex-grow p-4 space-y-1">
+      <ul className="flex-grow p-4 space-y-1 overflow-y-auto">
         {menuItems.map((item) => {
           const Icon = item.icon;
           const isActive = currentTab === item.id;
@@ -69,15 +92,13 @@ export const Sidebar = ({ currentTab, setTab, theme, toggleTheme }) => {
             <li key={item.id}>
               <button
                 onClick={() => setTab(item.id)}
-                className={`w-full flex items-center gap-3.5 px-4 py-3 rounded-xl font-semibold text-xs transition-all cursor-pointer ${
-                  isActive 
-                    ? 'bg-gradient-to-r from-blue-500 to-purple-600 text-white shadow-lg shadow-blue-500/10' 
-                    : theme === 'dark'
-                      ? 'text-slate-400 hover:bg-slate-800/30 hover:text-white'
-                      : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900'
+                className={`w-full flex items-center gap-3.5 px-4 py-3 rounded-xl font-bold text-xs transition-all cursor-pointer ${
+                  isActive
+                    ? 'border border-[#92400e]/50 bg-[#92400e]/5 text-[#f59e0b]'
+                    : 'text-slate-400 hover:bg-slate-800/20 hover:text-slate-200 border border-transparent'
                 }`}
               >
-                <Icon className={`w-4 h-4 ${isActive ? 'text-white' : 'text-inherit'}`} />
+                <Icon className="w-4 h-4 shrink-0" />
                 {item.label}
               </button>
             </li>
@@ -85,21 +106,18 @@ export const Sidebar = ({ currentTab, setTab, theme, toggleTheme }) => {
         })}
       </ul>
 
-      {/* Footer Profile Info */}
-      <div className="p-4 border-t border-inherit flex flex-col gap-3">
-        <div className="flex items-center gap-3">
-          <div className="w-10 h-10 rounded-full bg-gradient-to-r from-blue-500 to-purple-600 flex items-center justify-center font-bold text-white shadow-md text-sm">
-            {getInitials(user?.name)}
-          </div>
-          <div className="flex flex-col min-w-0">
-            <span className={`text-sm font-semibold truncate ${theme === 'dark' ? 'text-white' : 'text-slate-800'}`}>{user?.name}</span>
-            <span className="text-[10px] font-semibold text-cyan-500 truncate">{user?.role}</span>
-          </div>
+      {/* Role access info label */}
+      <div className="px-4 pb-2">
+        <div className="text-[9px] font-bold text-slate-600 uppercase tracking-widest text-center px-2">
+          Access scoped to role
         </div>
-        
+      </div>
+
+      {/* Logout */}
+      <div className="p-4 border-t border-slate-800/50">
         <button
-          onClick={handleLogout}
-          className="w-full flex items-center justify-center gap-2 py-2.5 rounded-xl text-xs font-semibold bg-red-500/10 hover:bg-red-500 hover:text-white text-red-400 border border-red-500/20 hover:border-transparent transition-all cursor-pointer"
+          onClick={logout}
+          className="w-full flex items-center justify-center gap-2 py-2.5 rounded-xl text-xs font-semibold bg-red-950/20 hover:bg-red-900/40 text-red-400 border border-red-900/30 hover:border-red-800/50 transition-all cursor-pointer"
         >
           <LogOut className="w-3.5 h-3.5" />
           Logout
@@ -109,4 +127,5 @@ export const Sidebar = ({ currentTab, setTab, theme, toggleTheme }) => {
     </aside>
   );
 };
+
 export default Sidebar;
